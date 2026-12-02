@@ -88,6 +88,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 #hud.tampil{display:block}
 .hud-kiri{position:absolute;left:12px;top:12px;width:min(300px,42vw)}
 .hud-tengah{position:absolute;left:50%;top:10px;transform:translateX(-50%);text-align:center;width:min(440px,50vw)}
+@media (max-width:1050px){.hud-tengah{top:auto;bottom:122px;width:min(440px,62vw)}}
 .hud-kanan{position:absolute;right:12px;top:12px;width:min(250px,36vw);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .kotak{background:rgba(8,12,36,.72);border:2px solid var(--garis);border-radius:14px;padding:8px 10px}
 .nama-hero{font-family:'Lilita One','Arial Black',sans-serif;font-size:20px;display:flex;justify-content:space-between;align-items:center}
@@ -123,6 +124,29 @@ button{font-family:inherit;cursor:pointer;border:0}
 .ang{position:absolute;font-family:'Lilita One','Arial Black',sans-serif;font-size:20px;text-shadow:0 2px 0 #000;transform:translate(-50%,-50%);white-space:nowrap}
 #kilau{position:fixed;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,0,40,.55));opacity:0;transition:opacity .25s}
 
+/* Main bersama */
+.isian{display:flex;flex-direction:column;gap:6px;font-weight:900;margin-top:14px;text-align:left}
+.isian input,.kode{background:#0e1a46;border:3px solid #3e6bff;border-radius:14px;color:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:20px;padding:10px 14px;outline:none}
+.isian input:focus,.kode:focus{border-color:var(--kuning)}
+.kode{width:170px;text-align:center;letter-spacing:6px;text-transform:uppercase;font-family:'Lilita One','Arial Black',sans-serif;font-size:24px}
+.atau{margin-top:18px;font-weight:900;opacity:.75}
+.kodeBesar{display:inline-block;background:#ffd23f;color:#3a1d00;border-radius:12px;padding:2px 14px;letter-spacing:5px;margin-left:6px}
+.daftar-pemain{display:grid;gap:8px;margin-top:12px}
+.pemain{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;background:rgba(255,255,255,.07);border-radius:12px;padding:9px 12px;font-weight:800}
+.pemain.saya{outline:2px solid var(--kuning)}
+.pemain.kosong{display:block;opacity:.6;text-align:center;font-style:italic}
+.pilih-hero{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.hero-btn{background:#16245e;border:3px solid #34519e;border-radius:14px;color:#fff;padding:10px 8px;display:flex;flex-direction:column;gap:3px;font-family:inherit}
+.hero-btn b{font-family:'Lilita One','Arial Black',sans-serif;font-size:21px;color:var(--warna)}
+.hero-btn small{font-weight:800;font-size:12px;opacity:.85}
+.hero-btn.aktif{border-color:var(--warna);box-shadow:0 0 18px var(--warna)}
+.hero-btn:disabled{opacity:.4;cursor:not-allowed}
+#ruangLevel{background:#0e1a46;border:2px solid #3e6bff;border-radius:10px;color:#fff;font-weight:800;font-size:16px;padding:7px 10px;max-width:100%}
+.tim{display:grid;gap:4px;margin-top:6px}
+.tim .tm{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;font-size:12px;font-weight:900}
+.tim .tm i{height:7px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden}
+.tim .tm i b{display:block;height:100%;background:#3ddc84}
+.catatan-mp{margin-top:8px;font-size:13px;font-weight:800;color:#9ff3ff}
 /* Muat */
 #layarMuat .bar-hp{width:min(420px,80vw);height:20px;margin-top:16px}
 #layarMuat .bar-hp .isi{background:linear-gradient(90deg,#2bb3ff,#ff4fd8)}
@@ -146,6 +170,8 @@ kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-fami
   .ang{font-size:15px!important}
 }
 @media (max-width:760px){
+  .pilih-hero{grid-template-columns:1fr}
+  .pemain{grid-template-columns:1fr;gap:2px}
   .grid-pahlawan{grid-template-columns:1fr;max-height:62vh;overflow:auto}
   .grid-level{grid-template-columns:repeat(5,1fr)}
   .cara{grid-template-columns:1fr}
@@ -165,6 +191,7 @@ kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-fami
     <div class="nama-hero"><b id="hudNama">Prahara</b><span id="hudMode" style="display:none">T-REX</span></div>
     <div class="bar-hp"><i class="isi" id="hpIsi"></i><i class="lapis" id="hpLapis"></i><em id="hpTeks">0</em></div>
     <div class="buff" id="hudBuff"></div>
+    <div class="tim" id="hudTim"></div>
   </div>
   <div class="hud-tengah">
     <div class="lvl" id="hudLevel">LEVEL 1</div>
@@ -199,7 +226,8 @@ kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-fami
   <div class="logo">DEFENSE<br>EARTH</div>
   <div class="sub">Pertahanan Bumi dari Serangan Alien Zorg</div>
   <div class="baris" style="flex-direction:column;align-items:center">
-    <button class="tombol" id="btnMulai" style="font-size:30px;padding:14px 48px">▶ MAIN</button>
+    <button class="tombol" id="btnMulai" style="font-size:28px;padding:14px 40px">▶ MAIN SENDIRI</button>
+    <button class="tombol biru" id="btnBersama" style="font-size:24px;padding:12px 30px;margin-top:4px">👥 MAIN BERSAMA</button>
     <div class="baris" style="margin-top:6px">
       <button class="tombol biru kecil" id="btnCerita">📖 Cerita</button>
       <button class="tombol biru kecil" id="btnCara">🎮 Cara Main</button>
@@ -237,6 +265,36 @@ kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-fami
   </div>
 </section>
 
+<!-- Main bersama: buat / gabung ruang -->
+<section class="layar gelap" id="layarMulti">
+  <div class="panel" style="max-width:600px;text-align:center">
+    <h2 style="font-size:34px;color:var(--kuning)">👥 Main Bersama</h2>
+    <div class="info" style="margin-top:4px">2–3 pemain bermain bersama secara langsung. Setiap pemain memakai pahlawan yang berbeda.<br>Kesulitan: 2 pemain +0,3 · 3 pemain +0,6</div>
+    <label class="isian">Nama kamu<input id="inNama" maxlength="12" placeholder="Tulis namamu" autocomplete="off"></label>
+    <div class="baris"><button class="tombol" id="btnBuatRuang">🏠 Buat Ruang Baru</button></div>
+    <div class="atau">atau gabung ke ruang teman:</div>
+    <div class="baris" style="margin-top:8px"><input id="inKode" class="kode" maxlength="5" placeholder="KODE" autocomplete="off"><button class="tombol biru" id="btnGabung">🚪 Gabung</button></div>
+    <div class="info" id="mpStatus" style="margin-top:12px;min-height:20px"></div>
+    <div class="baris"><button class="tombol abu kecil" id="btnMultiKembali">⬅ Kembali</button></div>
+  </div>
+</section>
+
+<section class="layar" id="layarRuang">
+  <div class="panel" style="max-width:640px;margin-left:auto;margin-right:4vw">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="font-size:28px;color:var(--kuning)">Ruang<span class="kodeBesar" id="ruangKode">-----</span></h2>
+      <div class="info" id="ruangKesulitan"></div>
+    </div>
+    <div class="info" style="margin-top:6px">Bagikan kode ini ke temanmu. Mereka memilih <b>Main Bersama</b> lalu <b>Gabung</b>.</div>
+    <div class="daftar-pemain" id="ruangPemain"></div>
+    <h3 style="margin-top:14px;font-size:20px">Pilih pahlawanmu</h3>
+    <div class="pilih-hero" id="ruangHero"></div>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Level:</b><select id="ruangLevel"></select></div>
+    <div class="info" id="ruangStatus" style="margin-top:10px"></div>
+    <div class="baris"><button class="tombol abu kecil" id="btnKeluarRuang">🚪 Keluar</button><button class="tombol" id="btnMulaiRuang">▶ Mulai</button></div>
+  </div>
+</section>
+
 <!-- Dialog umum (cerita, bab, bos, menang, kalah, jeda) -->
 <section class="layar gelap" id="layarDialog">
   <div class="panel dialog">
@@ -260,6 +318,7 @@ kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-fami
       <div><b>💎 Kristal Kekuatan</b><br>Ambil kristal untuk power-up. Jawab pertanyaannya: <b>benar</b> = kekuatan penuh, <b>salah</b> = setengah kekuatan.</div>
       <div><b>👾 Bos</b><br>Setiap 5 level muncul bos dengan cerita dan jurus sendiri. Ada 10 bos dan 50 level. Makin tinggi level, makin sulit!</div>
       <div><b>Power-up</b><br>❤️ Nyawa · 🛡️ Perisai · 💪 Kekuatan · ⚡ Kilat · 🔧 Perbaikan Menara · ☄️ Hujan Meteor · ❄️ Pembeku</div>
+      <div><b>👥 Main bersama</b><br>Satu pemain membuat ruang dan membagikan kode 5 huruf. Teman memasukkan kode itu. Maksimal 3 pemain, pahlawan tidak boleh sama. Pahlawan yang tumbang bangkit lagi setelah 8 detik.</div>
       <div><b>Layar sentuh</b><br>Geser lingkaran kiri bawah untuk bergerak, tekan tombol J, K, L di kanan bawah untuk menyerang.</div>
     </div>
     <div class="baris"><button class="tombol" data-ke="layarJudul">Mengerti!</button></div>
@@ -271,6 +330,7 @@ kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-fami
   <div class="panel">
     <div class="pu"><span class="ik" id="soalIkon">💪</span><span id="soalPU">Power-up</span></div>
     <div><span class="mapel" id="soalMapel">Matematika</span><button class="baca" id="btnBaca">🔊 Bacakan</button></div>
+    <div class="catatan-mp" id="soalBersama" style="display:none">🛡️ Kamu aman selama menjawab. Teman-temanmu tetap bertarung!</div>
     <div class="tanya" id="soalTanya"></div>
     <div class="pilihan" id="soalPilihan"></div>
     <div class="hasil" id="soalHasil"></div>
@@ -278,8 +338,9 @@ kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-fami
   </div>
 </section>
 
-<div class="versi" id="versi">v1.0.0</div>
+<div class="versi" id="versi">v1.1.0</div>
 
+<script src="lib/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <script type="module" src="js/main.js"></script>
 </body>
