@@ -1,13 +1,13 @@
 // DEFENSE EARTH — game pertahanan Bumi untuk siswa SD (main sendiri atau bersama secara real-time)
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
-import { ambilSoal } from './soal.js';
-import { INTRO, ENDING, KARAKTER, BAB, bosUntukLevel, babUntukLevel } from './cerita.js';
-import { buatMusuh, buatBos, buatKristal, G, mat, sinar } from './alien.js';
-import { siapkanAudio, suara, aturSuara } from './audio.js';
-import { buatRuang, gabungRuang, kirim, tutupJaringan } from './jaringan.js';
+import { ambilSoal } from './soal.js?v=1.1.1';
+import { INTRO, ENDING, KARAKTER, BAB, bosUntukLevel, babUntukLevel } from './cerita.js?v=1.1.1';
+import { buatMusuh, buatBos, buatKristal, G, mat, sinar } from './alien.js?v=1.1.1';
+import { siapkanAudio, suara, aturSuara } from './audio.js?v=1.1.1';
+import { buatRuang, gabungRuang, kirim, tutupJaringan } from './jaringan.js?v=1.1.1';
 
-const VERSI = '1.1.0';
+const VERSI = '1.1.1';
 const $ = (id) => document.getElementById(id);
 const R_ARENA = 40;
 const TOTAL_LEVEL = 50;
@@ -31,7 +31,8 @@ const scene = new THREE.Scene();
 const kamera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
 function ukuranLayar() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(w, h, true);
   kamera.aspect = w / h; kamera.updateProjectionMatrix();
   pMat.uniforms.skala.value = h * renderer.getPixelRatio() / 2;
 }
@@ -1775,7 +1776,8 @@ function updateKamera(dt, langsung = false) {
   const h = hero;
   const potret = innerHeight > innerWidth ? 1.35 : 1;
   const z = h.d.kam * potret;
-  const k = langsung ? 1 : 1 - Math.exp(-dt * 8);
+  const k = langsung ? 1 : 1 - Math.exp(-dt * 16);
+  if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
   fokus.x += (h.pos.x - fokus.x) * k; fokus.z += (h.pos.z - fokus.z) * k; fokus.y = 1.2;
   kamera.position.set(fokus.x, KAM.tinggi * z, fokus.z + KAM.jarak * z);
   if (getar > 0) { getar = Math.max(0, getar - dt * 1.6); kamera.position.x += acak(-1, 1) * getar * 0.6; kamera.position.y += acak(-1, 1) * getar * 0.6; }
