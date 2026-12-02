@@ -13,7 +13,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#05081a;color:var(--teks);font-family:'Nunito','Segoe UI',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
-#kanvas{position:fixed;inset:0}
+#kanvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block}
 h1,h2,h3,.judul{font-family:'Lilita One','Arial Rounded MT Bold','Trebuchet MS','Arial Black',sans-serif;font-weight:400;letter-spacing:.5px;margin:0}
 button{font-family:inherit;cursor:pointer;border:0}
 .layar{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:20;padding:18px}
@@ -338,10 +338,10 @@ kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-fami
   </div>
 </section>
 
-<div class="versi" id="versi">v1.1.0</div>
+<div class="versi" id="versi">v1.1.1</div>
 
-<script src="lib/peerjs.min.js"></script>
+<script src="lib/peerjs.min.js?v=1.5.4"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=1.1.1"></script>
 </body>
 </html>

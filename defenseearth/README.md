@@ -2,7 +2,7 @@
 
 Game 3D untuk siswa SD: Bumi diserang Armada Zorg, dan pemain mempertahankan Menara Perisai bersama tiga pahlawan.
 
-**Versi:** 1.1.0 (3 Desember 2026)
+**Versi:** 1.1.1 (3 Desember 2026)
 
 ## Cara main
 - Buka `index.html` dari GitHub Pages (perlu internet atau server web; tidak bisa dibuka langsung dari file).
@@ -33,5 +33,6 @@ Game 3D untuk siswa SD: Bumi diserang Armada Zorg, dan pemain mempertahankan Men
 - `lib/` — Three.js r160, PeerJS 1.5.4
 
 ## Catatan versi
+- **1.1.1** — Perbaikan: gambar 3D bergeser ke kanan bawah pada laptop dengan skala layar Windows 125%/150%; kamera mengikuti pahlawan lebih rapat.
 - **1.1.0** — Kamera menempatkan pahlawan di tengah layar. Main bersama real-time 2–3 pemain (kode ruang, pahlawan tidak boleh sama, kesulitan +0,3/+0,6, tumbang lalu bangkit).
 - **1.0.0** — Rilis pertama: 3 pahlawan, 5 jenis alien, 10 bos, 50 level, 7 power-up dengan soal kelas 1–6, tampilan sentuh.
