@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Defense Earth — Pertahanan Bumi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --biru:#0b1230; --panel:rgba(10,16,44,.86); --garis:rgba(120,200,255,.35);
+  --cyan:#4cf2ff; --magenta:#ff4fd8; --kuning:#ffd23f; --hijau:#3ddc84; --merah:#ff4d5e; --teks:#eef6ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#05081a;color:var(--teks);font-family:'Nunito','Segoe UI',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#kanvas{position:fixed;inset:0}
+h1,h2,h3,.judul{font-family:'Lilita One','Arial Rounded MT Bold','Trebuchet MS','Arial Black',sans-serif;font-weight:400;letter-spacing:.5px;margin:0}
+button{font-family:inherit;cursor:pointer;border:0}
+.layar{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:20;padding:18px}
+.layar.tampil{display:flex}
+.gelap{background:radial-gradient(ellipse at center,rgba(5,8,26,.55),rgba(5,8,26,.92))}
+.panel{background:var(--panel);border:2px solid var(--garis);border-radius:22px;padding:22px 26px;box-shadow:0 12px 40px rgba(0,0,0,.5),inset 0 0 30px rgba(76,242,255,.06);max-width:920px;width:100%}
+.tombol{background:linear-gradient(180deg,#ffe066,#ffb703);color:#3a1d00;font-family:'Lilita One','Arial Rounded MT Bold','Trebuchet MS','Arial Black',sans-serif;font-size:22px;padding:12px 26px;border-radius:16px;box-shadow:0 5px 0 #b36b00,0 8px 18px rgba(0,0,0,.35);transition:transform .08s}
+.tombol:hover{transform:translateY(-2px)} .tombol:active{transform:translateY(3px);box-shadow:0 2px 0 #b36b00}
+.tombol.biru{background:linear-gradient(180deg,#7ae7ff,#2bb3ff);color:#00213a;box-shadow:0 5px 0 #0b6ea8,0 8px 18px rgba(0,0,0,.35)}
+.tombol.abu{background:linear-gradient(180deg,#e6ecf5,#aab6c8);color:#1b2433;box-shadow:0 5px 0 #6f7b8f,0 8px 18px rgba(0,0,0,.35)}
+.tombol.kecil{font-size:17px;padding:9px 16px;border-radius:12px}
+.baris{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.versi{position:fixed;right:10px;bottom:8px;font-size:12px;opacity:.6;z-index:30}
+
+/* Judul */
+#layarJudul .logo{font-family:'Lilita One','Arial Black',sans-serif;font-size:clamp(44px,9vw,96px);line-height:.95;text-align:center;
+  background:linear-gradient(180deg,#fff 0%,#9ff3ff 40%,#2bb3ff 70%,#7b2cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 0 #1a0b4d) drop-shadow(0 0 24px rgba(76,242,255,.5))}
+@media (min-aspect-ratio:6/5){#layarJudul{align-items:flex-start;padding-left:7vw}#layarJudul .logo,#layarJudul .sub{text-align:left}#layarJudul .baris{align-items:flex-start!important;justify-content:flex-start}}
+#layarJudul .sub{font-size:clamp(16px,2.6vw,22px);font-weight:900;color:var(--kuning);margin:10px 0 24px;text-shadow:0 2px 0 #000;text-align:center}
+
+/* Kelas */
+.grid-kelas{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.kelas-btn{background:linear-gradient(180deg,#203a8f,#132257);border:3px solid #3e6bff;color:#fff;border-radius:18px;padding:18px 10px;font-family:'Lilita One','Arial Black',sans-serif;font-size:28px}
+.kelas-btn small{display:block;font-family:'Nunito';font-size:13px;font-weight:800;opacity:.8}
+.kelas-btn.aktif,.kelas-btn:hover{border-color:var(--kuning);box-shadow:0 0 0 3px rgba(255,210,63,.35)}
+
+/* Pahlawan */
+#layarPahlawan{justify-content:flex-end;padding-bottom:22px}
+.grid-pahlawan{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:1000px}
+.kartu{background:var(--panel);border:3px solid var(--garis);border-radius:18px;padding:12px 14px;text-align:left;color:var(--teks);transition:transform .12s}
+.kartu.aktif{border-color:var(--warna,#ffd23f);transform:translateY(-6px);box-shadow:0 0 0 3px rgba(255,255,255,.15),0 0 26px var(--warna,#ffd23f)}
+.kartu h3{font-size:26px;color:var(--warna)} .kartu .jl{font-size:13px;opacity:.8;font-weight:800;margin-bottom:6px}
+.stat{display:grid;grid-template-columns:78px 1fr;gap:3px 8px;font-size:12px;font-weight:800;align-items:center;margin:6px 0}
+.stat .bar{height:8px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden}.stat .bar i{display:block;height:100%;background:var(--warna)}
+.kartu ul{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.35}
+.kartu .p li::marker{content:'✔ ';color:#3ddc84}.kartu .m li::marker{content:'✖ ';color:#ff4d5e}
+
+/* Level */
+.grid-level{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;margin-top:12px}
+.lv{aspect-ratio:1;border-radius:12px;background:#1a2a66;border:2px solid #34519e;color:#fff;font-family:'Lilita One','Arial Black',sans-serif;font-size:19px;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1}
+.lv small{font-size:9px;letter-spacing:-1px;color:var(--kuning);margin-top:2px;font-family:Nunito}
+.lv.bos{background:#4a1660;border-color:#b5179e}
+.lv.kunci{opacity:.35;cursor:not-allowed}
+.lv.pilih{outline:3px solid var(--kuning);outline-offset:1px}
+.lv .tb{position:absolute;top:-6px;right:-5px;font-size:13px}
+
+/* Dialog cerita */
+.dialog{text-align:center;max-width:720px}
+.dialog .ikon{font-size:64px;line-height:1;margin-bottom:8px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.dialog h2{font-size:34px;color:var(--kuning)} .dialog .jl{font-weight:900;color:var(--cyan);margin-top:2px}
+.dialog p{font-size:19px;line-height:1.5;font-weight:700;margin:12px 0 0}
+.titik{display:flex;gap:6px;justify-content:center;margin-top:12px}.titik i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}.titik i.on{background:var(--kuning)}
+
+/* Soal */
+#layarSoal .panel{max-width:760px;text-align:center}
+.pu{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:999px;padding:6px 16px;font-weight:900}
+.pu .ik{font-size:26px}
+.mapel{display:inline-block;margin-top:12px;font-size:13px;font-weight:900;background:#2bb3ff;color:#00213a;padding:3px 12px;border-radius:999px}
+.tanya{font-size:clamp(19px,2.7vw,26px);font-weight:800;line-height:1.4;margin:12px 0 16px;white-space:pre-line}
+.pilihan{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pil{background:#1c2f75;border:3px solid #3e6bff;color:#fff;border-radius:14px;padding:12px;font-size:18px;font-weight:800;text-align:left;display:flex;gap:10px;align-items:center;min-height:58px}
+.pil b{background:#3e6bff;border-radius:8px;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-family:'Lilita One'}
+.pil:hover:not(:disabled){border-color:var(--kuning)}
+.pil.benar{background:#1f7a46;border-color:#3ddc84}.pil.salah{background:#7a1f2b;border-color:#ff4d5e}
+.hasil{font-size:20px;font-weight:900;margin-top:12px;min-height:28px}
+.hasil.ok{color:#3ddc84}.hasil.no{color:#ffb4bc}
+.baca{background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:5px 10px;font-weight:800;font-size:14px;margin-left:8px}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+#hud.tampil{display:block}
+.hud-kiri{position:absolute;left:12px;top:12px;width:min(300px,42vw)}
+.hud-tengah{position:absolute;left:50%;top:10px;transform:translateX(-50%);text-align:center;width:min(440px,50vw)}
+.hud-kanan{position:absolute;right:12px;top:12px;width:min(250px,36vw);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.kotak{background:rgba(8,12,36,.72);border:2px solid var(--garis);border-radius:14px;padding:8px 10px}
+.nama-hero{font-family:'Lilita One','Arial Black',sans-serif;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+.nama-hero span{font-family:Nunito;font-size:12px;font-weight:900;background:#ff4d5e;color:#fff;padding:2px 8px;border-radius:999px}
+.bar-hp{position:relative;height:16px;background:rgba(255,255,255,.12);border-radius:9px;overflow:hidden;margin-top:5px}
+.bar-hp i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;transition:width .15s}
+.bar-hp .isi{background:linear-gradient(90deg,#3ddc84,#a7f070)}
+.bar-hp .lapis{background:rgba(76,242,255,.75)}
+.bar-hp em{position:absolute;inset:0;font-style:normal;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000}
+.buff{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.buff span{background:rgba(255,255,255,.14);border-radius:8px;padding:2px 6px;font-size:12px;font-weight:900}
+.lvl{font-family:'Lilita One','Arial Black',sans-serif;font-size:22px;text-shadow:0 2px 0 #000}
+.info{font-size:13px;font-weight:900;opacity:.9}
+#barBos{display:none;margin-top:6px}
+#barBos .nm{font-family:'Lilita One','Arial Black',sans-serif;font-size:18px;color:#ff9ef0;text-shadow:0 2px 0 #000}
+#barBos .bar-hp{height:18px;border:2px solid #b5179e}
+#barBos .bar-hp .isi{background:linear-gradient(90deg,#ff4fd8,#ff9e00)}
+.menara .bar-hp .isi{background:linear-gradient(90deg,#2bb3ff,#9ff3ff)}
+.tombol-hud{pointer-events:auto;background:rgba(8,12,36,.8);border:2px solid var(--garis);color:#fff;border-radius:12px;width:42px;height:42px;font-size:20px}
+#radar{border-radius:50%;background:rgba(8,12,36,.65);border:2px solid var(--garis)}
+.skill{position:absolute;right:16px;bottom:16px;display:flex;gap:12px;align-items:flex-end}
+.sk{pointer-events:auto;position:relative;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a5bd9,#172b73);border:3px solid #7aa2ff;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:11px;line-height:1.1;text-align:center;overflow:hidden}
+.sk .k{font-family:'Lilita One','Arial Black',sans-serif;font-size:22px}
+.sk.besar{width:96px;height:96px}
+.sk .cd{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.65) var(--p,0%),transparent 0);border-radius:50%}
+.sk.sembunyi{display:none}
+#joy{position:absolute;left:24px;bottom:24px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:auto;display:none}
+#joy i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:rgba(255,255,255,.35)}
+.sentuh #joy{display:block}
+.sentuh .petunjuk{display:none}
+.petunjuk{position:absolute;left:12px;bottom:12px;font-size:12px;font-weight:800;opacity:.75;background:rgba(8,12,36,.6);padding:6px 10px;border-radius:10px;line-height:1.5}
+#pesan{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-family:'Lilita One','Arial Black',sans-serif;font-size:clamp(28px,5vw,52px);text-align:center;text-shadow:0 4px 0 #000,0 0 20px rgba(0,0,0,.6);opacity:0;transition:opacity .25s;white-space:nowrap}
+#angka{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.ang{position:absolute;font-family:'Lilita One','Arial Black',sans-serif;font-size:20px;text-shadow:0 2px 0 #000;transform:translate(-50%,-50%);white-space:nowrap}
+#kilau{position:fixed;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,0,40,.55));opacity:0;transition:opacity .25s}
+
+/* Muat */
+#layarMuat .bar-hp{width:min(420px,80vw);height:20px;margin-top:16px}
+#layarMuat .bar-hp .isi{background:linear-gradient(90deg,#2bb3ff,#ff4fd8)}
+
+.cara{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;font-size:15px;font-weight:700;line-height:1.45}
+.cara div{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 12px}
+.cara b{color:var(--kuning)}
+kbd{background:#e6ecf5;color:#1b2433;border-radius:6px;padding:1px 6px;font-family:'Lilita One','Arial Black',sans-serif;font-size:14px;box-shadow:0 2px 0 #6f7b8f}
+.bintang{font-size:40px;letter-spacing:6px;margin:8px 0}
+@media (max-width:600px){
+  .hud-kiri{width:47vw;left:8px;top:8px;padding:6px 8px}
+  .nama-hero{font-size:15px}
+  .hud-kanan{width:44vw;right:8px;top:8px;gap:5px}
+  .hud-kanan .kotak{padding:5px 8px}
+  .tombol-hud{width:34px;height:34px;font-size:16px}
+  .hud-tengah{top:auto;bottom:118px;width:60vw}
+  .lvl{font-size:15px} .info{font-size:11px}
+  #radar{width:78px;height:78px}
+  .sk{width:60px;height:60px}.sk.besar{width:78px;height:78px}.sk .k{font-size:18px}
+  #joy{width:120px;height:120px;left:14px;bottom:14px}
+  .ang{font-size:15px!important}
+}
+@media (max-width:760px){
+  .grid-pahlawan{grid-template-columns:1fr;max-height:62vh;overflow:auto}
+  .grid-level{grid-template-columns:repeat(5,1fr)}
+  .cara{grid-template-columns:1fr}
+  .pilihan{grid-template-columns:1fr}
+  .grid-kelas{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<canvas id="kanvas"></canvas>
+<div id="kilau"></div>
+<div id="angka"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-kiri kotak">
+    <div class="nama-hero"><b id="hudNama">Prahara</b><span id="hudMode" style="display:none">T-REX</span></div>
+    <div class="bar-hp"><i class="isi" id="hpIsi"></i><i class="lapis" id="hpLapis"></i><em id="hpTeks">0</em></div>
+    <div class="buff" id="hudBuff"></div>
+  </div>
+  <div class="hud-tengah">
+    <div class="lvl" id="hudLevel">LEVEL 1</div>
+    <div class="info" id="hudInfo">Alien tersisa: 0</div>
+    <div id="barBos"><div class="nm" id="bosNama">Bos</div><div class="bar-hp"><i class="isi" id="bosIsi"></i><em id="bosTeks"></em></div></div>
+  </div>
+  <div class="hud-kanan">
+    <div style="display:flex;gap:8px"><button class="tombol-hud" id="btnSuara" title="Suara">🔊</button><button class="tombol-hud" id="btnJeda" title="Jeda (P)">⏸</button></div>
+    <div class="kotak menara" style="width:100%"><div class="info">🗼 Menara Perisai</div><div class="bar-hp"><i class="isi" id="menaraIsi"></i><em id="menaraTeks"></em></div></div>
+    <div class="kotak info" style="width:100%;text-align:right">⭐ Skor: <span id="hudSkor">0</span></div>
+    <canvas id="radar" width="120" height="120"></canvas>
+  </div>
+  <div id="pesan"></div>
+  <div class="petunjuk" id="petunjuk"><kbd>W A S D</kbd> / panah: gerak &nbsp; <kbd>J</kbd>/<kbd>Spasi</kbd>/klik kiri: serang &nbsp; <kbd>K</kbd>/klik kanan: jurus <span id="petL"> &nbsp; <kbd>L</kbd>: ubah mode</span> &nbsp; <kbd>P</kbd>: jeda</div>
+  <div id="joy"><i></i></div>
+  <div class="skill">
+    <button class="sk" id="skL"><div class="cd"></div><span class="k">L</span><span class="n">Ubah Mode</span></button>
+    <button class="sk" id="skK"><div class="cd"></div><span class="k">K</span><span class="n">Jurus</span></button>
+    <button class="sk besar" id="skJ"><div class="cd"></div><span class="k">J</span><span class="n">Serang</span></button>
+  </div>
+</div>
+
+<!-- Layar muat -->
+<section class="layar gelap tampil" id="layarMuat">
+  <h1 class="judul" style="font-size:40px">DEFENSE EARTH</h1>
+  <div class="info" style="margin-top:8px" id="muatTeks">Memuat pahlawan...</div>
+  <div class="bar-hp"><i class="isi" id="muatIsi" style="width:0%"></i></div>
+</section>
+
+<!-- Judul -->
+<section class="layar" id="layarJudul">
+  <div class="logo">DEFENSE<br>EARTH</div>
+  <div class="sub">Pertahanan Bumi dari Serangan Alien Zorg</div>
+  <div class="baris" style="flex-direction:column;align-items:center">
+    <button class="tombol" id="btnMulai" style="font-size:30px;padding:14px 48px">▶ MAIN</button>
+    <div class="baris" style="margin-top:6px">
+      <button class="tombol biru kecil" id="btnCerita">📖 Cerita</button>
+      <button class="tombol biru kecil" id="btnCara">🎮 Cara Main</button>
+    </div>
+  </div>
+</section>
+
+<!-- Kelas -->
+<section class="layar gelap" id="layarKelas">
+  <div class="panel" style="max-width:620px;text-align:center">
+    <h2 style="font-size:34px;color:var(--kuning)">Kamu kelas berapa?</h2>
+    <div class="info" style="margin-top:4px">Pertanyaan power-up akan disesuaikan dengan kelasmu.</div>
+    <div class="grid-kelas" id="gridKelas"></div>
+    <div class="baris"><button class="tombol abu kecil" data-ke="layarJudul">⬅ Kembali</button></div>
+  </div>
+</section>
+
+<!-- Pahlawan -->
+<section class="layar" id="layarPahlawan">
+  <h2 style="font-size:34px;color:var(--kuning);text-shadow:0 3px 0 #000;position:absolute;top:18px">Pilih Pahlawanmu</h2>
+  <div class="grid-pahlawan" id="gridPahlawan"></div>
+  <div class="baris"><button class="tombol abu kecil" data-ke="layarKelas">⬅ Kelas</button><button class="tombol" id="btnPilihHero">Pilih ➜</button></div>
+</section>
+
+<!-- Level -->
+<section class="layar gelap" id="layarLevel">
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="font-size:30px;color:var(--kuning)">Pilih Level</h2>
+      <div class="info" id="infoSimpan"></div>
+    </div>
+    <div class="grid-level" id="gridLevel"></div>
+    <div class="info" style="margin-top:10px">👾 = level bos. Selesaikan level untuk membuka level berikutnya.</div>
+    <div class="baris"><button class="tombol abu kecil" data-ke="layarPahlawan">⬅ Pahlawan</button><button class="tombol" id="btnMainLevel">Mulai Level 1 ➜</button></div>
+  </div>
+</section>
+
+<!-- Dialog umum (cerita, bab, bos, menang, kalah, jeda) -->
+<section class="layar gelap" id="layarDialog">
+  <div class="panel dialog">
+    <div class="ikon" id="dlgIkon">🌏</div>
+    <h2 id="dlgJudul"></h2>
+    <div class="jl" id="dlgSub"></div>
+    <p id="dlgTeks"></p>
+    <div class="bintang" id="dlgBintang" style="display:none"></div>
+    <div class="titik" id="dlgTitik"></div>
+    <div class="baris" id="dlgTombol"></div>
+  </div>
+</section>
+
+<!-- Cara main -->
+<section class="layar gelap" id="layarCara">
+  <div class="panel">
+    <h2 style="font-size:32px;color:var(--kuning);text-align:center">Cara Main</h2>
+    <div class="cara" style="margin-top:14px">
+      <div><b>Tujuan</b><br>Kalahkan semua alien di setiap level dan jaga 🗼 Menara Perisai. Kalau menara atau pahlawanmu kalah, coba lagi!</div>
+      <div><b>Kontrol keyboard</b><br><kbd>W A S D</kbd> atau panah: bergerak<br><kbd>J</kbd> / <kbd>Spasi</kbd> / klik kiri: serang (tahan)<br><kbd>K</kbd> / klik kanan: jurus khusus<br><kbd>L</kbd>: ubah mode (Rexantara) &nbsp; <kbd>P</kbd>: jeda</div>
+      <div><b>💎 Kristal Kekuatan</b><br>Ambil kristal untuk power-up. Jawab pertanyaannya: <b>benar</b> = kekuatan penuh, <b>salah</b> = setengah kekuatan.</div>
+      <div><b>👾 Bos</b><br>Setiap 5 level muncul bos dengan cerita dan jurus sendiri. Ada 10 bos dan 50 level. Makin tinggi level, makin sulit!</div>
+      <div><b>Power-up</b><br>❤️ Nyawa · 🛡️ Perisai · 💪 Kekuatan · ⚡ Kilat · 🔧 Perbaikan Menara · ☄️ Hujan Meteor · ❄️ Pembeku</div>
+      <div><b>Layar sentuh</b><br>Geser lingkaran kiri bawah untuk bergerak, tekan tombol J, K, L di kanan bawah untuk menyerang.</div>
+    </div>
+    <div class="baris"><button class="tombol" data-ke="layarJudul">Mengerti!</button></div>
+  </div>
+</section>
+
+<!-- Soal power-up -->
+<section class="layar gelap" id="layarSoal">
+  <div class="panel">
+    <div class="pu"><span class="ik" id="soalIkon">💪</span><span id="soalPU">Power-up</span></div>
+    <div><span class="mapel" id="soalMapel">Matematika</span><button class="baca" id="btnBaca">🔊 Bacakan</button></div>
+    <div class="tanya" id="soalTanya"></div>
+    <div class="pilihan" id="soalPilihan"></div>
+    <div class="hasil" id="soalHasil"></div>
+    <div class="baris" id="soalLanjut" style="display:none"><button class="tombol" id="btnSoalLanjut">Lanjut ➜ (Enter)</button></div>
+  </div>
+</section>
+
+<div class="versi" id="versi">v1.0.0</div>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
