@@ -1,13 +1,13 @@
 // DEFENSE EARTH — game pertahanan Bumi untuk siswa SD (main sendiri atau bersama secara real-time)
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
-import { ambilSoal } from './soal.js?v=1.1.1';
-import { INTRO, ENDING, KARAKTER, BAB, bosUntukLevel, babUntukLevel } from './cerita.js?v=1.1.1';
-import { buatMusuh, buatBos, buatKristal, G, mat, sinar } from './alien.js?v=1.1.1';
-import { siapkanAudio, suara, aturSuara } from './audio.js?v=1.1.1';
-import { buatRuang, gabungRuang, kirim, tutupJaringan } from './jaringan.js?v=1.1.1';
+import { ambilSoal } from './soal.js?v=1.2.0';
+import { INTRO, ENDING, KARAKTER, BAB, bosUntukLevel, babUntukLevel } from './cerita.js?v=1.2.0';
+import { buatMusuh, buatBos, buatKristal, G, mat, sinar } from './alien.js?v=1.2.0';
+import { siapkanAudio, suara, aturSuara } from './audio.js?v=1.2.0';
+import { buatRuang, gabungRuang, kirim, tutupJaringan } from './jaringan.js?v=1.2.0';
 
-const VERSI = '1.1.1';
+const VERSI = '1.2.0';
 const $ = (id) => document.getElementById(id);
 const R_ARENA = 40;
 const TOTAL_LEVEL = 50;
@@ -1634,11 +1634,18 @@ function bukaSoal(jenis) {
   if (!mp.aktif) keadaan = 'soal';
   else hero.menjawab = true;
   mouseJ = false; tahanJ = false;
-  const s = ambilSoal(simpan.kelas || 1);
+  const kelas = simpan.kelas || 1;
+  // soal makin sulit sesuai level, dan soal yang pernah keluar tidak diberikan lagi
+  simpan.soalDipakai = simpan.soalDipakai || {};
+  const dipakai = simpan.soalDipakai[kelas] || (simpan.soalDipakai[kelas] = []);
+  const s = ambilSoal(kelas, L, new Set(dipakai));
+  dipakai.push(s.kunci);
+  if (dipakai.length > 5000) dipakai.splice(0, dipakai.length - 5000);
+  simpanData();
   soalAktif = { s, jenis, dijawab: false, mulai: performance.now() };
   $('soalIkon').textContent = PU[jenis].ikon;
   $('soalPU').textContent = `Kristal ${PU[jenis].nama}! Jawab untuk membukanya`;
-  $('soalMapel').textContent = `${s.mapel} · Kelas ${simpan.kelas || 1}`;
+  $('soalMapel').textContent = `${s.mapel} · Kelas ${kelas} · Tingkat ${'⭐'.repeat(s.tingkat)}${s.label ? ' · ' + s.label : ''}`;
   $('soalTanya').textContent = s.tanya;
   $('soalBersama').style.display = mp.aktif ? 'block' : 'none';
   const wadah = $('soalPilihan'); wadah.innerHTML = '';

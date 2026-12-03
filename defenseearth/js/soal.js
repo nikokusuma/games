@@ -254,115 +254,237 @@ const BANK = {
   ],
 };
 
-// ---------- Generator soal Matematika ----------
+// ---------- Pembantu ----------
 const acak = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pilih = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const acakUrut = (arr) => [...arr].sort(() => Math.random() - 0.5);
 const fmt = (n) => (Number.isInteger(n) ? n.toLocaleString('id-ID') : n.toLocaleString('id-ID', { maximumFractionDigits: 2 }));
 const fpb = (a, b) => (b ? fpb(b, a % b) : Math.abs(a));
+const kpk = (a, b) => (a * b) / fpb(a, b);
+// t = tingkat kesulitan 0 (level 1) sampai 1 (level 50)
+const skala = (t, a, b) => Math.round(a + (b - a) * t);
 
-// Membuat 3 pengecoh angka yang berbeda dari jawaban
-function pengecohAngka(jawab, sebaran, bolehNegatif = false, satuan = '') {
+// Soal angka: pengecoh dekat dengan jawaban, tanpa duplikat
+function soalAngka(tanya, jawab, sebaran = 5, satuan = '', neg = false, kode = 'MTK') {
   const set = new Set();
-  const cand = [jawab + 1, jawab - 1, jawab + 10, jawab - 10, jawab + 2, jawab - 2, jawab * 2, jawab + sebaran, jawab - sebaran];
-  for (const c of cand.sort(() => Math.random() - 0.5)) {
-    if (c !== jawab && (bolehNegatif || c >= 0) && !set.has(c)) set.add(c);
-    if (set.size === 3) break;
-  }
-  let k = 3;
-  while (set.size < 3) { const c = jawab + k; if (!set.has(c) && c !== jawab) set.add(c); k++; }
-  return [...set].map((v) => fmt(v) + satuan);
-}
-const soalAngka = (tanya, jawab, sebaran = 5, satuan = '', neg = false) =>
-  ['MTK', tanya, fmt(jawab) + satuan, ...pengecohAngka(jawab, sebaran, neg, satuan)];
-
-
-// Soal angka dengan pengecoh pilihan sendiri; duplikat dibuang lalu dilengkapi otomatis
-function unik(kode, tanya, jawab, kandidat, satuan = '') {
-  const set = new Set();
-  for (const c of kandidat) { if (c !== jawab && c >= 0 && set.size < 3) set.add(c); }
-  let k = 2; while (set.size < 3) { if (jawab + k !== jawab && !set.has(jawab + k)) set.add(jawab + k); k++; }
+  const cand = acakUrut([jawab + 1, jawab - 1, jawab + 2, jawab - 2, jawab + sebaran, jawab - sebaran, jawab + 10, jawab - 10, jawab * 2]);
+  for (const c of cand) { if (c !== jawab && (neg || c >= 0) && Number.isFinite(c)) set.add(c); if (set.size === 3) break; }
+  let k = 3; while (set.size < 3) { set.add(jawab + k); k++; }
   return [kode, tanya, fmt(jawab) + satuan, ...[...set].map((v) => fmt(v) + satuan)];
 }
-
+// Soal angka dengan pengecoh pilihan sendiri
+function unik(kode, tanya, jawab, kandidat, satuan = '') {
+  const set = new Set();
+  for (const c of kandidat) { if (c !== jawab && c >= 0 && Number.isFinite(c) && set.size < 3) set.add(c); }
+  let k = 2; while (set.size < 3) { if (!set.has(jawab + k)) set.add(jawab + k); k++; }
+  return [kode, tanya, fmt(jawab) + satuan, ...[...set].map((v) => fmt(v) + satuan)];
+}
+// Soal teks: benar + pengecoh dari daftar (tanpa duplikat)
+function soalTeks(kode, tanya, benar, daftar) {
+  const salah = acakUrut([...new Set(daftar.filter((x) => x !== benar))]).slice(0, 3);
+  return [kode, tanya, benar, ...salah];
+}
 function pecahanStr(p, q) { const g = fpb(p, q); p /= g; q /= g; return q === 1 ? String(p) : `${p}/${q}`; }
+function romawi(n) {
+  const t = [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let s = ''; for (const [v, r] of t) while (n >= v) { s += r; n -= v; } return s;
+}
 
+// ---------- Data untuk soal buatan ----------
+const KOSAKATA = [ // [inggris, indonesia, kelas minimal]
+  ['cat', 'kucing', 1], ['dog', 'anjing', 1], ['bird', 'burung', 1], ['fish', 'ikan', 1], ['red', 'merah', 1], ['blue', 'biru', 1], ['green', 'hijau', 1], ['yellow', 'kuning', 1],
+  ['book', 'buku', 1], ['bag', 'tas', 1], ['ball', 'bola', 1], ['eye', 'mata', 1], ['hand', 'tangan', 1], ['nose', 'hidung', 1], ['mother', 'ibu', 1], ['father', 'ayah', 1],
+  ['apple', 'apel', 2], ['banana', 'pisang', 2], ['orange', 'jeruk', 2], ['chair', 'kursi', 2], ['table', 'meja', 2], ['door', 'pintu', 2], ['window', 'jendela', 2], ['sister', 'kakak/adik perempuan', 2],
+  ['brother', 'kakak/adik laki-laki', 2], ['white', 'putih', 2], ['black', 'hitam', 2], ['big', 'besar', 2], ['small', 'kecil', 2], ['happy', 'senang', 2], ['sad', 'sedih', 2], ['rabbit', 'kelinci', 2],
+  ['teacher', 'guru', 3], ['student', 'siswa', 3], ['library', 'perpustakaan', 3], ['kitchen', 'dapur', 3], ['bedroom', 'kamar tidur', 3], ['garden', 'kebun', 3], ['elephant', 'gajah', 3], ['monkey', 'monyet', 3],
+  ['tiger', 'harimau', 3], ['Monday', 'Senin', 3], ['Tuesday', 'Selasa', 3], ['Wednesday', 'Rabu', 3], ['Thursday', 'Kamis', 3], ['Saturday', 'Sabtu', 3], ['Sunday', 'Minggu', 3], ['hungry', 'lapar', 3],
+  ['doctor', 'dokter', 4], ['farmer', 'petani', 4], ['police officer', 'polisi', 4], ['market', 'pasar', 4], ['hospital', 'rumah sakit', 4], ['river', 'sungai', 4], ['mountain', 'gunung', 4], ['beach', 'pantai', 4],
+  ['January', 'Januari', 4], ['August', 'Agustus', 4], ['rainy', 'hujan', 4], ['sunny', 'cerah', 4], ['cloudy', 'berawan', 4], ['thirsty', 'haus', 4], ['tired', 'lelah', 4], ['sick', 'sakit', 4],
+  ['delicious', 'lezat', 5], ['expensive', 'mahal', 5], ['cheap', 'murah', 5], ['beautiful', 'indah', 5], ['dangerous', 'berbahaya', 5], ['careful', 'hati-hati', 5], ['honest', 'jujur', 5], ['brave', 'berani', 5],
+  ['healthy', 'sehat', 5], ['vegetable', 'sayur', 5], ['breakfast', 'sarapan', 5], ['village', 'desa', 5], ['bridge', 'jembatan', 5], ['airport', 'bandara', 5], ['shoulder', 'bahu', 5], ['knee', 'lutut', 5],
+  ['environment', 'lingkungan', 6], ['neighbour', 'tetangga', 6], ['holiday', 'liburan', 6], ['museum', 'museum', 0], ['achievement', 'prestasi', 6], ['knowledge', 'pengetahuan', 6], ['invitation', 'undangan', 6], ['recipe', 'resep', 6],
+  ['weather', 'cuaca', 6], ['journey', 'perjalanan', 6], ['planet', 'planet', 0], ['continent', 'benua', 6], ['ocean', 'samudra', 6], ['island', 'pulau', 6], ['harvest', 'panen', 6], ['pollution', 'polusi', 6],
+].filter((k) => k[2] > 0);
+const LAMPAU = [['go', 'went'], ['eat', 'ate'], ['drink', 'drank'], ['see', 'saw'], ['make', 'made'], ['buy', 'bought'], ['swim', 'swam'], ['write', 'wrote'], ['read', 'read'], ['run', 'ran'], ['sing', 'sang'], ['take', 'took'], ['give', 'gave'], ['come', 'came'], ['sleep', 'slept'], ['play', 'played'], ['visit', 'visited'], ['cook', 'cooked'], ['study', 'studied'], ['watch', 'watched']];
+const SALAH_LAMPAU = { go: ['goed', 'goes', 'going'], eat: ['eated', 'eats', 'eating'], drink: ['drinked', 'drinks', 'drunk'], see: ['seed', 'sees', 'seeing'], make: ['maked', 'makes', 'making'], buy: ['buyed', 'buys', 'buying'], swim: ['swimmed', 'swims', 'swimming'], write: ['writed', 'writes', 'writing'], read: ['readed', 'reads', 'reading'], run: ['runned', 'runs', 'running'], sing: ['singed', 'sings', 'singing'], take: ['taked', 'takes', 'taking'], give: ['gived', 'gives', 'giving'], come: ['comed', 'comes', 'coming'], sleep: ['sleeped', 'sleeps', 'sleeping'], play: ['plaied', 'plays', 'playing'], visit: ['visitted', 'visits', 'visiting'], cook: ['cookt', 'cooks', 'cooking'], study: ['studyed', 'studies', 'studying'], watch: ['watchs', 'watches', 'watching'] };
+const ANTONIM = [ // [kata, lawan, kelas minimal]
+  ['besar', 'kecil', 1], ['panjang', 'pendek', 1], ['pagi', 'sore', 1], ['panas', 'dingin', 1], ['siang', 'malam', 1], ['naik', 'turun', 1], ['buka', 'tutup', 1], ['atas', 'bawah', 1],
+  ['rajin', 'malas', 2], ['bersih', 'kotor', 2], ['berat', 'ringan', 2], ['terang', 'gelap', 2], ['cepat', 'lambat', 2], ['tua', 'muda', 2], ['basah', 'kering', 2], ['gemuk', 'kurus', 2],
+  ['jauh', 'dekat', 3], ['luas', 'sempit', 3], ['kasar', 'halus', 3], ['mahal', 'murah', 3], ['tajam', 'tumpul', 3], ['ramai', 'sepi', 3], ['kaya', 'miskin', 3], ['lebar', 'sempit', 3],
+  ['jujur', 'bohong', 4], ['berani', 'takut', 4], ['maju', 'mundur', 4], ['lapar', 'kenyang', 4], ['sulit', 'mudah', 4], ['awal', 'akhir', 4], ['benci', 'cinta', 4], ['pasang', 'surut', 4],
+  ['hemat', 'boros', 5], ['pemurah', 'kikir', 5], ['modern', 'tradisional', 5], ['impor', 'ekspor', 5], ['optimis', 'pesimis', 5], ['sukses', 'gagal', 5], ['khusus', 'umum', 5], ['statis', 'dinamis', 5],
+  ['abstrak', 'konkret', 6], ['mayoritas', 'minoritas', 6], ['produktif', 'konsumtif', 6], ['positif', 'negatif', 6], ['subjektif', 'objektif', 6], ['maksimal', 'minimal', 6], ['permanen', 'sementara', 6], ['vertikal', 'horizontal', 6],
+];
+const SINONIM = [ // [kata, persamaan, kelas minimal]
+  ['pandai', 'pintar', 2], ['gembira', 'senang', 2], ['indah', 'cantik', 2], ['cepat', 'lekas', 3], ['ayah', 'bapak', 2], ['ibu', 'bunda', 2], ['murid', 'siswa', 3],
+  ['hening', 'sunyi', 4], ['lezat', 'enak', 3], ['hadiah', 'kado', 3], ['bohong', 'dusta', 4], ['wafat', 'meninggal', 4], ['sahabat', 'teman', 3], ['badan', 'tubuh', 3],
+  ['senantiasa', 'selalu', 5], ['kendala', 'hambatan', 5], ['kontribusi', 'sumbangan', 6], ['akurat', 'tepat', 6], ['bencana', 'musibah', 5], ['upaya', 'usaha', 5], ['jenaka', 'lucu', 5],
+  ['fakta', 'kenyataan', 6], ['mufakat', 'sepakat', 6], ['nirmala', 'bersih', 6], ['lantas', 'kemudian', 6], ['dampak', 'akibat', 6],
+];
+const PROVINSI = [ // provinsi dan ibu kotanya (kelas 4 ke atas)
+  ['Aceh', 'Banda Aceh'], ['Sumatera Utara', 'Medan'], ['Sumatera Barat', 'Padang'], ['Riau', 'Pekanbaru'], ['Kepulauan Riau', 'Tanjungpinang'], ['Sumatera Selatan', 'Palembang'],
+  ['Kepulauan Bangka Belitung', 'Pangkalpinang'], ['Lampung', 'Bandar Lampung'], ['Jawa Barat', 'Bandung'], ['Banten', 'Serang'], ['Jawa Tengah', 'Semarang'], ['Jawa Timur', 'Surabaya'],
+  ['Bali', 'Denpasar'], ['Nusa Tenggara Barat', 'Mataram'], ['Nusa Tenggara Timur', 'Kupang'], ['Kalimantan Barat', 'Pontianak'], ['Kalimantan Tengah', 'Palangka Raya'], ['Kalimantan Timur', 'Samarinda'],
+  ['Kalimantan Utara', 'Tanjung Selor'], ['Sulawesi Utara', 'Manado'], ['Sulawesi Tengah', 'Palu'], ['Sulawesi Barat', 'Mamuju'], ['Sulawesi Selatan', 'Makassar'], ['Sulawesi Tenggara', 'Kendari'],
+  ['Maluku', 'Ambon'], ['Maluku Utara', 'Sofifi'], ['Papua', 'Jayapura'], ['Papua Barat', 'Manokwari'],
+];
+const HEWAN_MAKAN = [['sapi', 'herbivora'], ['kambing', 'herbivora'], ['kuda', 'herbivora'], ['kelinci', 'herbivora'], ['jerapah', 'herbivora'], ['rusa', 'herbivora'], ['harimau', 'karnivora'], ['singa', 'karnivora'], ['buaya', 'karnivora'], ['elang', 'karnivora'], ['serigala', 'karnivora'], ['hiu', 'karnivora'], ['ayam', 'omnivora'], ['tikus', 'omnivora'], ['beruang', 'omnivora'], ['monyet', 'omnivora'], ['bebek', 'omnivora']];
+const PLANET = ['Merkurius', 'Venus', 'Bumi', 'Mars', 'Jupiter', 'Saturnus', 'Uranus', 'Neptunus'];
+const URUTAN = ['pertama', 'kedua', 'ketiga', 'keempat', 'kelima', 'keenam', 'ketujuh', 'kedelapan'];
+const LAMBANG_SILA = ['bintang', 'rantai', 'pohon beringin', 'kepala banteng', 'padi dan kapas'];
+const BUNYI_SILA = ['Ketuhanan Yang Maha Esa', 'Kemanusiaan yang adil dan beradab', 'Persatuan Indonesia', 'Kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan', 'Keadilan sosial bagi seluruh rakyat Indonesia'];
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+// ---------- Generator umum (bukan matematika) ----------
+const kosakata = (k) => KOSAKATA.filter((x) => x[2] <= k);
+const GEN_UMUM = [
+  { min: 1, f: (k) => { const d = kosakata(k); const w = pilih(d); return soalTeks('BING', `"${w[0]}" artinya ...`, w[1], d.map((x) => x[1])); } },
+  { min: 2, f: (k) => { const d = kosakata(k); const w = pilih(d); return soalTeks('BING', `Bahasa Inggris dari "${w[1]}" adalah ...`, w[0], d.map((x) => x[0])); } },
+  { min: 5, f: () => { const [v, p] = pilih(LAMPAU); return ['BING', `Bentuk lampau (past tense) dari kata kerja "${v}" adalah ...`, p, ...SALAH_LAMPAU[v]]; } },
+  { min: 1, f: (k) => { const d = ANTONIM.filter((x) => x[2] <= k); const [a, b] = pilih(d); return soalTeks('BIN', `Lawan kata "${a}" adalah ...`, b, d.flatMap((x) => [x[0], x[1]]).filter((x) => x !== a)); } },
+  { min: 2, f: (k) => { const d = SINONIM.filter((x) => x[2] <= k); const [a, b] = pilih(d); return soalTeks('BIN', `Persamaan kata (sinonim) "${a}" adalah ...`, b, SINONIM.map((x) => x[1]).filter((x) => x !== a)); } },
+  { min: 1, f: () => { const i = acak(0, 6), n = acak(1, 3); return soalTeks('IPAS', `${n} hari sesudah hari ${HARI[i]} adalah hari ...`, HARI[(i + n) % 7], HARI); } },
+  { min: 2, f: () => { const i = acak(0, 11); return soalTeks('IPAS', `Bulan sesudah ${BULAN[i]} adalah ...`, BULAN[(i + 1) % 12], BULAN); } },
+  { min: 3, f: () => { const i = acak(0, 11); return soalTeks('IPAS', `${BULAN[i]} adalah bulan ke- ...`, String(i + 1), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']); } },
+  { min: 2, f: () => { const i = acak(0, 4); return soalTeks('PP', `Lambang sila ${URUTAN[i]} Pancasila adalah ...`, LAMBANG_SILA[i], LAMBANG_SILA); } },
+  { min: 3, f: () => { const i = acak(0, 4); return soalTeks('PP', `Gambar ${LAMBANG_SILA[i]} pada Garuda Pancasila melambangkan sila ke- ...`, String(i + 1), ['1', '2', '3', '4', '5']); } },
+  { min: 4, f: () => { const i = acak(0, 4); return soalTeks('PP', `Bunyi sila ${URUTAN[i]} Pancasila adalah ...`, BUNYI_SILA[i], BUNYI_SILA); } },
+  { min: 3, f: () => { const [h, j] = pilih(HEWAN_MAKAN); return ['IPAS', `Berdasarkan jenis makanannya, ${h} termasuk hewan ...`, j, ...['herbivora', 'karnivora', 'omnivora', 'insektivora'].filter((x) => x !== j)]; } },
+  { min: 4, f: () => { const [p, ib] = pilih(PROVINSI); return soalTeks('IPAS', `Ibu kota provinsi ${p} adalah ...`, ib, PROVINSI.map((x) => x[1])); } },
+  { min: 4, f: () => { const [p, ib] = pilih(PROVINSI); return soalTeks('IPAS', `${ib} adalah ibu kota provinsi ...`, p, PROVINSI.map((x) => x[0])); } },
+  { min: 6, f: () => { const i = acak(0, 7); return soalTeks('IPAS', `Planet urutan ${URUTAN[i]} dari Matahari adalah ...`, PLANET[i], PLANET); } },
+  { min: 6, f: () => { const i = acak(0, 7); return soalTeks('IPAS', `${PLANET[i]} adalah planet urutan ke- ... dari Matahari.`, String(i + 1), ['1', '2', '3', '4', '5', '6', '7', '8']); } },
+];
+
+// ---------- Generator Matematika (makin sulit sesuai t) ----------
 const GENERATOR = {
   1: [
-    () => { const a = acak(1, 10), b = acak(1, 10); return soalAngka(`${a} + ${b} = ...`, a + b, 3); },
-    () => { const a = acak(5, 20), b = acak(1, a); return soalAngka(`${a} − ${b} = ...`, a - b, 3); },
-    () => { const n = acak(3, 10); const e = pilih(['⭐', '🍎', '🐟', '🚀', '🎈']); return soalAngka(`Ada berapa ${e} di sini?\n${e.repeat(n)}`, n, 2); },
-    () => { const a = acak(1, 18); return soalAngka(`Bilangan sesudah ${a} adalah ...`, a + 1, 2); },
-    () => { const a = acak(2, 19); return soalAngka(`Bilangan sebelum ${a} adalah ...`, a - 1, 2); },
+    (t) => { const m = skala(t, 10, 20); const a = acak(1, m - 1), b = acak(1, m - a); return soalAngka(`${a} + ${b} = ...`, a + b, 3); },
+    (t) => { const m = skala(t, 10, 20); const a = acak(3, m), b = acak(1, a); return soalAngka(`${a} − ${b} = ...`, a - b, 3); },
+    (t) => { const n = acak(3, skala(t, 8, 15)); const e = pilih(['⭐', '🍎', '🐟', '🚀', '🎈', '🌸', '🐞']); return soalAngka(`Ada berapa ${e} di sini?\n${e.repeat(n)}`, n, 2); },
+    (t) => { const a = acak(1, skala(t, 20, 99)); return soalAngka(`Bilangan sesudah ${a} adalah ...`, a + 1, 2); },
+    (t) => { const a = acak(2, skala(t, 20, 100)); return soalAngka(`Bilangan sebelum ${a} adalah ...`, a - 1, 2); },
+    (t) => { const a = acak(1, 9), c = acak(a + 1, skala(t, 10, 20)); return soalAngka(`${a} + ... = ${c}`, c - a, 2); },
+    (t) => { const m = skala(t, 20, 99); const s = new Set(); while (s.size < 4) s.add(acak(1, m)); const d = [...s]; return unik('MTK', `Bilangan paling besar di antara ${d.join(', ')} adalah ...`, Math.max(...d), d); },
+    (t) => { if (t < 0.4) return null; const a = acak(1, 9), b = acak(1, 9), c = acak(1, 20 - a - b > 0 ? Math.min(9, 20 - a - b) : 1); return soalAngka(`${a} + ${b} + ${c} = ...`, a + b + c, 2); },
   ],
   2: [
-    () => { const a = acak(10, 60), b = acak(5, 39); return soalAngka(`${a} + ${b} = ...`, a + b, 10); },
-    () => { const a = acak(30, 99), b = acak(5, a - 5); return soalAngka(`${a} − ${b} = ...`, a - b, 10); },
-    () => { const a = acak(2, 5), b = acak(2, 10); return soalAngka(`${a} × ${b} = ...`, a * b, a); },
-    () => { const n = acak(2, 5), k = acak(2, 6); return soalAngka(`Ada ${n} kotak. Setiap kotak berisi ${k} kue. Jumlah kue ada ...`, n * k, k); },
-    () => { const a = acak(100, 899); return soalAngka(`Bilangan sesudah ${a} adalah ...`, a + 1, 10); },
+    (t) => { const a = acak(10, skala(t, 50, 499)), b = acak(5, skala(t, 39, 399)); return soalAngka(`${fmt(a)} + ${fmt(b)} = ...`, a + b, 10); },
+    (t) => { const a = acak(30, skala(t, 99, 999)), b = acak(5, a - 5); return soalAngka(`${fmt(a)} − ${fmt(b)} = ...`, a - b, 10); },
+    (t) => { const a = acak(2, skala(t, 5, 10)), b = acak(2, 10); return soalAngka(`${a} × ${b} = ...`, a * b, a); },
+    (t) => { const b = acak(2, skala(t, 3, 5)), h = acak(2, 10); return soalAngka(`${b * h} : ${b} = ...`, h, 2); },
+    (t) => { const n = acak(2, skala(t, 5, 9)), k = acak(2, 6); return soalAngka(`Ada ${n} kotak. Setiap kotak berisi ${k} kue. Jumlah kue ada ...`, n * k, k); },
+    (t) => { const a = acak(100, 998); const r = Math.floor(a / 100), p = Math.floor(a / 10) % 10, s1 = a % 10; const tempat = pilih([['ratusan', r], ['puluhan', p], ['satuan', s1]]); return soalAngka(`Pada bilangan ${a}, angka pada tempat ${tempat[0]} adalah ...`, tempat[1], 1); },
+    (t) => { const x = acak(1, skala(t, 5, 9)) * 1000, y = acak(1, 9) * (t > 0.5 ? 500 : 1000); return soalAngka(`Rp${fmt(x)} + Rp${fmt(y)} = Rp...`, x + y, 1000); },
+    (t) => { const j = acak(1, skala(t, 2, 5)); return soalAngka(`${j} jam = ... menit`, j * 60, 30); },
   ],
   3: [
-    () => { const a = acak(2, 10), b = acak(2, 10); return soalAngka(`${a} × ${b} = ...`, a * b, a); },
-    () => { const b = acak(2, 10), h = acak(2, 10); return soalAngka(`${b * h} : ${b} = ...`, h, 2); },
-    () => { const a = acak(100, 600), b = acak(100, 399); return soalAngka(`${fmt(a)} + ${fmt(b)} = ...`, a + b, 100); },
-    () => { const a = acak(400, 999), b = acak(100, a - 50); return soalAngka(`${fmt(a)} − ${fmt(b)} = ...`, a - b, 100); },
-    () => { const p = acak(3, 9), l = acak(2, p); return soalAngka(`Keliling persegi panjang dengan panjang ${p} cm dan lebar ${l} cm adalah ...`, 2 * (p + l), p, ' cm'); },
+    (t) => { const a = acak(2, 10), b = acak(2, 10); return soalAngka(`${a} × ${b} = ...`, a * b, a); },
+    (t) => { if (t < 0.4) return null; const a = acak(11, skala(t, 20, 99)), b = acak(2, 9); return soalAngka(`${a} × ${b} = ...`, a * b, 10); },
+    (t) => { const b = acak(2, 10), h = acak(2, skala(t, 10, 20)); return soalAngka(`${b * h} : ${b} = ...`, h, 2); },
+    (t) => { const a = acak(100, skala(t, 600, 6000)), b = acak(100, skala(t, 399, 3999)); return soalAngka(`${fmt(a)} + ${fmt(b)} = ...`, a + b, 100); },
+    (t) => { const a = acak(400, skala(t, 999, 9999)), b = acak(100, a - 50); return soalAngka(`${fmt(a)} − ${fmt(b)} = ...`, a - b, 100); },
+    (t) => { const p = acak(3, skala(t, 9, 20)), l = acak(2, p); return soalAngka(`Keliling persegi panjang dengan panjang ${p} cm dan lebar ${l} cm adalah ...`, 2 * (p + l), p, ' cm'); },
+    (t) => { if (t < 0.3) return null; const s = acak(2, skala(t, 6, 12)); return soalAngka(`Luas persegi dengan sisi ${s} cm adalah ...`, s * s, s, ' cm²'); },
+    (t) => { const a = acak(2, 6), b = acak(a + 1, skala(t, 8, 12)); return ['MTK', `Pecahan yang lebih besar adalah ...`, `1/${a}`, `1/${b}`, `1/${b + 1}`, `1/${b + 2}`]; },
+    (t) => { const m = acak(1, skala(t, 3, 9)); return soalAngka(`${m} menit = ... detik`, m * 60, 30); },
   ],
   4: [
-    () => { const a = acak(12, 99), b = acak(3, 9); return soalAngka(`${a} × ${b} = ...`, a * b, 10); },
-    () => { const b = acak(3, 9), h = acak(12, 99); return soalAngka(`${fmt(b * h)} : ${b} = ...`, h, 10); },
-    () => { const q = pilih([5, 6, 7, 8, 9, 10, 12]); const a = acak(1, q - 2), b = acak(1, q - 1 - a);
-      const benar = pecahanStr(a + b, q);
-      const salah = new Set([`${a + b}/${q + q}`, pecahanStr(a + b + 1, q), pecahanStr(Math.max(1, a + b - 1), q), `${a * b}/${q}`]);
-      salah.delete(benar); return ['MTK', `${a}/${q} + ${b}/${q} = ...`, benar, ...[...salah].slice(0, 3)]; },
-    () => { const pasangan = [[2, 3], [3, 4], [4, 6], [2, 5], [3, 5], [6, 8], [4, 10], [6, 9], [5, 10]]; const [a, b] = pilih(pasangan);
-      const k = (a * b) / fpb(a, b); return soalAngka(`KPK dari ${a} dan ${b} adalah ...`, k, a); },
-    () => { const pasangan = [[12, 16], [8, 12], [15, 20], [18, 24], [10, 25], [14, 21], [16, 24], [20, 30]]; const [a, b] = pilih(pasangan);
-      return soalAngka(`FPB dari ${a} dan ${b} adalah ...`, fpb(a, b), 2); },
-    () => { const n = acak(11, 989); const r = Math.round(n / 10) * 10; return unik('MTK', `${fmt(n)} dibulatkan ke puluhan terdekat menjadi ...`, r, [r + 10, r - 10, Math.floor(n / 100) * 100, n, r + 20]); },
+    (t) => { const a = acak(12, skala(t, 99, 999)), b = acak(3, 9); return soalAngka(`${fmt(a)} × ${b} = ...`, a * b, 10); },
+    (t) => { if (t < 0.5) return null; const a = acak(12, 99), b = acak(11, 49); return soalAngka(`${a} × ${b} = ...`, a * b, 10); },
+    (t) => { const b = acak(3, 9), h = acak(12, skala(t, 99, 999)); return soalAngka(`${fmt(b * h)} : ${b} = ...`, h, 10); },
+    (t) => { const q = pilih([5, 6, 7, 8, 9, 10, 12]); const a = acak(1, q - 2), b = acak(1, q - 1 - a); const benar = pecahanStr(a + b, q);
+      const salah = [...new Set([`${a + b}/${q + q}`, pecahanStr(a + b + 1, q), pecahanStr(Math.max(1, a + b - 1), q), `${a * b}/${q}`, `${a + b + 2}/${q}`])].filter((x) => x !== benar);
+      return ['MTK', `${a}/${q} + ${b}/${q} = ...`, benar, ...salah.slice(0, 3)]; },
+    (t) => { const a = acak(2, skala(t, 6, 15)), b = acak(a + 1, skala(t, 10, 24)); return soalAngka(`KPK dari ${a} dan ${b} adalah ...`, kpk(a, b), a); },
+    (t) => { const g = acak(2, skala(t, 6, 12)), a = g * acak(2, 6), b = g * acak(2, 7); if (a === b) return null; return soalAngka(`FPB dari ${a} dan ${b} adalah ...`, fpb(a, b), 2); },
+    (t) => { const keRatus = t > 0.5 && Math.random() < 0.5; const n = acak(11, skala(t, 989, 9989)); const u = keRatus ? 100 : 10; const r = Math.round(n / u) * u;
+      return unik('MTK', `${fmt(n)} dibulatkan ke ${keRatus ? 'ratusan' : 'puluhan'} terdekat menjadi ...`, r, [r + u, r - u, Math.floor(n / u) * u === r ? r + u : Math.floor(n / u) * u, n]); },
+    (t) => { const n = acak(4, skala(t, 20, 99)); const benar = romawi(n); return soalTeks('MTK', `Angka Romawi untuk ${n} adalah ...`, benar, [romawi(n + 1), romawi(Math.max(1, n - 1)), romawi(n + 10), romawi(n + 5), romawi(Math.max(1, n - 10))]); },
+    (t) => { const n = acak(4, skala(t, 20, 99)); return soalAngka(`Lambang bilangan Romawi ${romawi(n)} bernilai ...`, n, 10); },
+    (t) => { const p = acak(4, skala(t, 12, 30)), l = acak(2, p - 1); return soalAngka(`Luas persegi panjang dengan panjang ${p} cm dan lebar ${l} cm adalah ...`, p * l, p, ' cm²'); },
   ],
   5: [
-    () => { const [a, b, c, d] = pilih([[1, 2, 1, 4], [1, 3, 1, 6], [1, 2, 1, 3], [1, 4, 1, 3], [2, 3, 1, 6], [1, 2, 3, 8], [1, 5, 1, 10], [3, 4, 1, 8]]);
-      const benar = pecahanStr(a * d + c * b, b * d);
-      const salah = [...new Set([pecahanStr(a + c, b + d), `${a + c}/${b * d}`, pecahanStr(a * d + c * b + 1, b * d), pecahanStr(a * c, b * d)])].filter((s) => s !== benar);
+    (t) => { const pasang = t < 0.5 ? [[2, 4], [2, 3], [3, 6], [4, 8], [2, 6]] : [[3, 4], [4, 6], [5, 10], [3, 5], [6, 8], [4, 5], [2, 7]];
+      const [b, d] = pilih(pasang); const a = acak(1, b - 1), c = acak(1, d - 1); const benar = pecahanStr(a * d + c * b, b * d);
+      const salah = [...new Set([pecahanStr(a + c, b + d), `${a + c}/${b * d}`, pecahanStr(a * d + c * b + 1, b * d), pecahanStr(a * c, b * d), `${a + c}/${Math.max(b, d)}`])].filter((s) => s !== benar);
       return ['MTK', `${a}/${b} + ${c}/${d} = ...`, benar, ...salah.slice(0, 3)]; },
-    () => { const p = pilih([10, 20, 25, 50, 75]); const n = pilih([20, 40, 60, 80, 100, 120, 200, 400]); return soalAngka(`${p}% dari ${n} adalah ...`, (p * n) / 100, 5); },
-    () => { const s = acak(2, 9); return soalAngka(`Volume kubus dengan rusuk ${s} cm adalah ...`, s * s * s, s * s, ' cm³'); },
-    () => { const p = acak(3, 10), l = acak(2, 6), t = acak(2, 5); return soalAngka(`Volume balok dengan panjang ${p} cm, lebar ${l} cm, dan tinggi ${t} cm adalah ...`, p * l * t, p * l, ' cm³'); },
-    () => { const v = pilih([40, 50, 60, 70, 80]), t = acak(2, 4); return soalAngka(`Mobil melaju ${v} km/jam selama ${t} jam. Jarak yang ditempuh adalah ...`, v * t, v, ' km'); },
-    () => { const a = acak(11, 49) / 10, b = acak(11, 49) / 10; const j = Math.round((a + b) * 10) / 10;
+    (t) => { const p = pilih(t < 0.5 ? [10, 20, 25, 50] : [5, 15, 30, 40, 60, 75, 80]); const n = pilih([20, 40, 60, 80, 100, 120, 200, 400, 500, 600, 800]); const j = (p * n) / 100; if (!Number.isInteger(j)) return null; return soalAngka(`${p}% dari ${n} adalah ...`, j, 5); },
+    (t) => { const s = acak(2, skala(t, 6, 15)); return soalAngka(`Volume kubus dengan rusuk ${s} cm adalah ...`, s * s * s, s * s, ' cm³'); },
+    (t) => { const p = acak(3, skala(t, 10, 25)), l = acak(2, skala(t, 6, 15)), tg = acak(2, skala(t, 5, 12)); return soalAngka(`Volume balok dengan panjang ${p} cm, lebar ${l} cm, dan tinggi ${tg} cm adalah ...`, p * l * tg, p * l, ' cm³'); },
+    (t) => { const v = pilih([40, 50, 60, 70, 80]), w = acak(2, skala(t, 3, 6)); return t > 0.5 && Math.random() < 0.5
+      ? soalAngka(`Jarak ${v * w} km ditempuh dengan kecepatan ${v} km/jam. Waktu yang diperlukan adalah ...`, w, 1, ' jam')
+      : soalAngka(`Mobil melaju ${v} km/jam selama ${w} jam. Jarak yang ditempuh adalah ...`, v * w, v, ' km'); },
+    (t) => { const a = acak(11, skala(t, 49, 499)) / 10, b = acak(11, skala(t, 49, 499)) / 10; const j = Math.round((a + b) * 10) / 10;
       return ['MTK', `${fmt(a)} + ${fmt(b)} = ...`, fmt(j), fmt(Math.round((j + 1) * 10) / 10), fmt(Math.round((j - 0.1) * 10) / 10), fmt(Math.round((j + 0.2) * 10) / 10)]; },
+    (t) => { if (t < 0.4) return null; const sk = pilih([100000, 200000, 250000, 500000]), cm = acak(2, 12); return soalAngka(`Jarak dua kota pada peta berskala 1 : ${fmt(sk)} adalah ${cm} cm. Jarak sebenarnya adalah ...`, (sk * cm) / 100000, 1, ' km'); },
+    (t) => { if (t < 0.5) return null; const d = pilih([2, 3, 4, 5, 6]), w = acak(2, 10); return soalAngka(`Air mengalir dengan debit ${d} liter/detik selama ${w} detik. Volume air yang mengalir adalah ...`, d * w, d, ' liter'); },
   ],
   6: [
-    () => { const a = acak(-15, 15), b = acak(-15, 15); const bs = b < 0 ? `(${b})` : `${b}`; return soalAngka(`${a} + ${bs} = ...`, a + b, 2, '', true); },
-    () => { const a = acak(-10, 20), b = acak(5, 25); return soalAngka(`${a} − ${b} = ...`, a - b, 2, '', true); },
-    () => { const a = acak(2, 20), b = acak(2, 9), c = acak(2, 9); return unik('MTK', `${a} + ${b} × ${c} = ...`, a + b * c, [(a + b) * c, a + b + c, a + b * c + 1, a + b * c - 1]); },
-    () => { const n = acak(4, 20); return soalAngka(`√${n * n} = ...`, n, 2); },
-    () => { const n = acak(2, 10); return soalAngka(`${n}³ = ...`, n * n * n, n * n); },
-    () => { const base = acak(60, 90); const d = [acak(-5, 5), acak(-5, 5), acak(-5, 5)]; const nilai = [base + d[0], base + d[1], base + d[2]]; nilai.push(4 * base - nilai[0] - nilai[1] - nilai[2]);
+    (t) => { const m = skala(t, 15, 60); const a = acak(-m, m), b = acak(-m, m); const bs = b < 0 ? `(${b})` : `${b}`; return soalAngka(`${a} + ${bs} = ...`, a + b, 2, '', true); },
+    (t) => { const a = acak(-10, skala(t, 20, 60)), b = acak(5, skala(t, 25, 60)); return soalAngka(`${a} − ${b} = ...`, a - b, 2, '', true); },
+    (t) => { if (t < 0.4) return null; const a = acak(-12, 12), b = acak(-9, 9); if (!a || !b) return null; return soalAngka(`${a < 0 ? `(${a})` : a} × ${b < 0 ? `(${b})` : b} = ...`, a * b, 2, '', true); },
+    (t) => { const a = acak(2, 20), b = acak(2, 9), c = acak(2, 9); return unik('MTK', `${a} + ${b} × ${c} = ...`, a + b * c, [(a + b) * c, a + b + c, a + b * c + 1, a + b * c - 1]); },
+    (t) => { if (t < 0.5) return null; const a = acak(2, 12), b = acak(2, 12), c = acak(2, 6), d = acak(1, 20); return unik('MTK', `(${a} + ${b}) × ${c} − ${d} = ...`, (a + b) * c - d, [a + b * c - d, (a + b) * (c - d) > 0 ? (a + b) * (c - d) : 7, (a + b) * c + d]); },
+    (t) => { const n = acak(4, skala(t, 15, 30)); return soalAngka(`√${n * n} = ...`, n, 2); },
+    (t) => { const n = acak(2, skala(t, 6, 12)); return t > 0.6 && Math.random() < 0.5 ? soalAngka(`∛${fmt(n * n * n)} = ...`, n, 2) : soalAngka(`${n}³ = ...`, n * n * n, n * n); },
+    (t) => { const jml = skala(t, 4, 6); const base = acak(60, 90); const nilai = Array.from({ length: jml - 1 }, () => base + acak(-6, 6)); nilai.push(jml * base - nilai.reduce((a, b) => a + b, 0));
       return soalAngka(`Rata-rata dari ${nilai.join(', ')} adalah ...`, base, 3); },
-    () => { const r = pilih([7, 14, 21]); return soalAngka(`Keliling lingkaran dengan jari-jari ${r} cm adalah ... (π = 22/7)`, (2 * 22 * r) / 7, 11, ' cm'); },
+    (t) => { const r = pilih(t < 0.5 ? [7, 14] : [7, 14, 21, 28, 35]); return Math.random() < 0.5
+      ? soalAngka(`Keliling lingkaran dengan jari-jari ${r} cm adalah ... (π = 22/7)`, (2 * 22 * r) / 7, 11, ' cm')
+      : soalAngka(`Luas lingkaran dengan jari-jari ${r} cm adalah ... (π = 22/7)`, (22 * r * r) / 7, 22, ' cm²'); },
+    (t) => { if (t < 0.5) return null; const r = pilih([7, 14]), tg = acak(2, 20); return soalAngka(`Volume tabung dengan jari-jari ${r} cm dan tinggi ${tg} cm adalah ... (π = 22/7)`, (22 * r * r * tg) / 7, 154, ' cm³'); },
+    (t) => { const n = skala(t, 5, 9); const data = Array.from({ length: n }, () => acak(5, 10)); const hit = {}; data.forEach((x) => { hit[x] = (hit[x] || 0) + 1; });
+      const maks = Math.max(...Object.values(hit)); const modus = Object.keys(hit).filter((k) => hit[k] === maks); if (modus.length !== 1) return null;
+      return soalAngka(`Modus dari data ${data.join(', ')} adalah ...`, Number(modus[0]), 1); },
+    (t) => { if (t < 0.6) return null; const a = pilih([2, 3, 4, 5, 6]), b = pilih([4, 6, 8, 9, 10]), c = pilih([3, 5, 12, 15]); return soalAngka(`KPK dari ${a}, ${b}, dan ${c} adalah ...`, kpk(kpk(a, b), c), a); },
   ],
 };
 
-// Mengambil satu soal acak untuk kelas tertentu. Soal bank tidak diulang sampai semua sudah keluar.
-const sudahKeluar = {};
-export function ambilSoal(kelas) {
+// ---------- Pengambil soal ----------
+// level 1–50 menentukan kesulitan:
+//  • angka pada soal Matematika makin besar dan langkahnya makin banyak
+//  • level 1–15 boleh memakai soal pengulangan dari kelas sebelumnya (lebih mudah)
+//  • level 36–50 memakai juga "Soal Tantangan" dari kelas di atasnya
+// "sudah" berisi kunci soal yang pernah keluar; soal yang sama tidak pernah diberikan lagi.
+export const kunciSoal = (tanya, benar) => {
+  let h = 5381; const s = tanya + '|' + benar;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+};
+export function tingkatLevel(level) { return level <= 15 ? 1 : level <= 35 ? 2 : 3; }
+
+export function ambilSoal(kelas, level = 1, sudah = new Set()) {
   kelas = Math.min(6, Math.max(1, kelas | 0));
-  let mentah;
-  if (Math.random() < 0.35) {
-    mentah = pilih(GENERATOR[kelas])();
-  } else {
-    const bank = BANK[kelas];
-    if (!sudahKeluar[kelas] || sudahKeluar[kelas].size >= bank.length) sudahKeluar[kelas] = new Set();
-    let i; do { i = Math.floor(Math.random() * bank.length); } while (sudahKeluar[kelas].has(i));
-    sudahKeluar[kelas].add(i);
-    mentah = bank[i];
-  }
+  level = Math.min(50, Math.max(1, level | 0));
+  const t = (level - 1) / 49;
+  const tingkat = tingkatLevel(level);
+  // kolam soal bank sesuai tingkat
+  const kolam = [];
+  const tambah = (k, label) => { if (BANK[k]) BANK[k].forEach((q) => kolam.push({ q, label, k })); };
+  tambah(kelas, '');
+  if (tingkat === 1 && kelas > 1) tambah(kelas - 1, 'Pengulangan');
+  if (tingkat === 3 && kelas < 6) tambah(kelas + 1, 'Soal Tantangan');
+  const bankSisa = kolam.filter((x) => !sudah.has(kunciSoal(x.q[1], x.q[2])));
+  const genKelas = (tingkat === 3 && kelas < 6 && Math.random() < 0.3) ? kelas + 1 : kelas;
+  const umum = GEN_UMUM.filter((g) => g.min <= kelas);
+  let mentah = null, label = '';
+  const coba = (fn) => { for (let i = 0; i < 25; i++) { const q = fn(); if (q && !sudah.has(kunciSoal(q[1], q[2]))) return q; } return null; };
+  const r = Math.random();
+  if (bankSisa.length && r < 0.45) { const x = pilih(bankSisa); mentah = x.q; label = x.label; }
+  else if (r < 0.75) { mentah = coba(() => pilih(GENERATOR[genKelas])(t)); if (mentah && genKelas !== kelas) label = 'Soal Tantangan'; }
+  else mentah = coba(() => pilih(umum).f(kelas));
+  // cadangan bila jenis yang dipilih sudah habis
+  if (!mentah && bankSisa.length) { const x = pilih(bankSisa); mentah = x.q; label = x.label; }
+  if (!mentah) mentah = coba(() => pilih(GENERATOR[kelas])(t));
+  if (!mentah) mentah = coba(() => pilih(umum).f(kelas));
+  if (!mentah) mentah = coba(() => pilih(GENERATOR[Math.min(6, kelas + 1)])(Math.min(1, t + 0.3)));
+  if (!mentah) mentah = pilih(GENERATOR[kelas])(1) || BANK[kelas][0]; // sangat jarang: semua soal sudah keluar
   const [kode, tanya, benar, ...salah] = mentah;
   const pilihan = [benar, ...salah.slice(0, 3)].sort(() => Math.random() - 0.5);
-  return { mapel: MAPEL[kode], tanya, pilihan, benar: pilihan.indexOf(benar), jawaban: benar };
+  return { mapel: MAPEL[kode], tanya, pilihan, benar: pilihan.indexOf(benar), jawaban: benar, kunci: kunciSoal(tanya, benar), label, tingkat };
 }
 
-// Untuk pengujian: jumlah soal bank per kelas dan semua generator
-export const _uji = { BANK, GENERATOR };
+// Untuk pengujian
+export const _uji = { BANK, GENERATOR, GEN_UMUM };
