@@ -37,6 +37,7 @@ Hotbar: 1 Beliung · 2 Bor · 3 Pedang · 4 Busur · 5 Ramuan · 6 Dinamit · 7 
 - **Desa** — Toko Peralatan, Pasar Kolektor (harga harian berubah, barang permintaan ×2), Bengkel (perbaiki, lebur bijih, racik), Museum (hadiah set koleksi), Balai Misi (misi harian, pencapaian, prestise ⭐), Kandang (hewan peliharaan), Pelatih (skill), Pos Gerbang (lift, asuransi).
 - **Tas & Kereta Barang** — tas dan kereta bisa di-upgrade dengan uang untuk menambah kapasitas.
 - **Progres** — XP dan 7 skill, bintang prestise, hewan peliharaan (Keledai, Tikus, Serigala).
+- **Akun (opsional)** — daftar dengan username + PIN 4 angka (Menu → Akun, atau tombol di layar judul). Progres tersimpan di perangkat *dan* di cloud (Supabase), jadi bisa dilanjutkan di HP, tablet, atau komputer. Tanpa akun tetap bisa bermain seperti biasa. Ada peringkat tingkat terdalam (hanya nama panggilan) dan panel guru (rekap + reset PIN, kode guru sama dengan Penjaga Kode).
 - Data tersimpan otomatis di perangkat (localStorage); ekspor/impor tersedia di menu.
 
 ## Struktur berkas
@@ -44,12 +45,16 @@ Hotbar: 1 Beliung · 2 Bor · 3 Pedang · 4 Busur · 5 Ramuan · 6 Dinamit · 7 
 ```
 tambanggua/
 ├── index.html        # tampilan, gaya, HUD
+├── config.js         # alamat + kunci publik Supabase untuk akun (kosongkan = akun mati)
+├── akun-setup.sql    # jalankan sekali di Supabase SQL Editor untuk fitur akun
 ├── lib/three.module.min.js
 └── js/
     ├── main.js       # loop game, kontrol, aksi pemain
     ├── data.js       # data barang, alat, tema, level
     ├── state.js      # status simpan, ekonomi, misi, prestise
     ├── ui.js         # semua panel (toko, pasar, bengkel, …)
+    ├── akun.js       # akun: masuk/daftar, simpanan cloud, penyelesaian bentrok data
+    ├── akunui.js     # panel akun (masuk, daftar, peringkat, guru)
     ├── world.js      # mesin voxel (chunk, raycast, fisika)
     ├── gen.js        # pembuat gua dan desa
     ├── blocks.js     # definisi blok
@@ -66,3 +71,10 @@ tambanggua/
 - **1.0.1** (13 Des 2026) — perbaikan karakter menembus dunia: posisi saat kepala membentur langit-langit salah dihitung sehingga karakter terdorong masuk ke dalam blok dan bisa lolos ke luar peta. Ditambah pengaman anti-macet (otomatis memindahkan ke tempat aman) dan tombol "Tersangkut? Pindah ke tempat aman" di menu jeda.
 - **1.0.2** (13 Des 2026) — layar sentuh: tombol aksi (⛏) kini kebal terhadap tekan-lama/gestur browser (mis. Vivaldi) yang bisa membatalkan tahanan, dan ada opsi baru di Menu → Pengaturan: *ketuk = mulai/berhenti* sehingga menambang tidak harus ditahan.
 - **1.1.0** (13 Des 2026) — dukungan keyboard penuh (semua tombol HUD, toko, menu, layar judul dan pingsan; panah untuk melihat; F/J untuk menambang), deteksi otomatis sentuh/keyboard/mouse, tata letak HP tegak dan tablet, tombol layar penuh.
+- **1.2.0** (13 Des 2026) — **akun pemain**: daftar/masuk dengan username + PIN 4 angka, simpan otomatis ke cloud (tiap ±30 detik, saat kembali ke desa, saat pingsan, dan saat tab ditutup), lanjut bermain di perangkat lain, peringkat, ganti PIN, panel guru (rekap + reset PIN). Jika data akun dan perangkat berbeda, pemain memilih mana yang dipakai (salinan perangkat dicadangkan). Bermain tanpa akun tetap bisa. Perbaikan: tombol Prestise, Hapus semua kemajuan, dan Impor kode simpan di Menu sebelumnya tidak berfungsi; layar judul kini bisa digulir dari atas pada layar pendek.
+
+## Mengaktifkan akun
+
+1. Di Supabase proyek Anda: SQL Editor → tempel isi `akun-setup.sql` → Run (sekali saja).
+2. Pastikan `config.js` berisi alamat proyek dan kunci *publishable* yang sama dengan game lain.
+3. Catatan: kemajuan dikirim oleh browser, jadi pemain yang paham developer tools masih bisa mengubah datanya sendiri. PIN 4 angka sengaja sederhana untuk siswa (terkunci 5 menit setelah 5 kali salah).

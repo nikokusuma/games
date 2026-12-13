@@ -13,6 +13,7 @@ import { Particles, Rings } from './fx.js';
 import * as M from './models.js';
 import * as St from './state.js';
 import { UI } from './ui.js';
+import { Akun, AKUN_AKTIF } from './akun.js';
 import { initAudio, sfx as playSfx, setSound } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,6 +57,7 @@ class Game {
     this.atlas = buildAtlas();
     this.defs = buildDefs(this.atlas.index);
     this.mat = new THREE.MeshBasicMaterial({ map: this.atlas.texture, vertexColors: true });
+    this.akun = new Akun(this); // memulihkan sesi akun (dan kunci simpanan) lebih dulu
     this.S = St.loadState();
     this.player = { x: 32.5, y: 5, z: 15.5, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, yaw: Math.PI, pitch: 0, onGround: false };
     this.particles = new Particles(this.scene); this.rings = new Rings(this.scene);
@@ -88,10 +90,10 @@ class Game {
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
   setupTitle() {
-    const S = this.S, has = S.maxLevel > 0 || S.money > 0 || S.stats.blocks > 0;
-    $('go-continue').textContent = has ? '▶ LANJUTKAN' : '▶ MULAI';
-    $('go-new').classList.toggle('hide', !has);
+    this.refreshTitle();
     $('go-continue').addEventListener('click', () => this.start());
+    $('go-akun').classList.toggle('hide', !AKUN_AKTIF);
+    $('go-akun').addEventListener('click', () => { this.sfx('ui'); this.ui.open('akun'); });
     this.applyInputMode();
     try { $('go-continue').focus({ preventScroll: true }); } catch (_) {}
     $('title').addEventListener('keydown', (e) => {
@@ -102,11 +104,77 @@ class Game {
     });
     let armed = false;
     $('go-new').addEventListener('click', () => {
-      if (!armed) { armed = true; $('go-new').textContent = 'Yakin? Klik lagi'; return; }
-      St.resetAll(); location.reload();
+      if (!armed) { armed = true; $('go-new').textContent = this.akun.masuk ? 'Yakin? Progres akun ikut terhapus. Klik lagi' : 'Yakin? Klik lagi'; return; }
+      armed = false; this.resetGame();
     });
+    this.titleArm = () => { armed = false; };
+    // sesi akun lama: cocokkan dengan data di akun
+    if (this.akun.masuk) this.akun.startSync().then((r) => this.terapkanAkun(r, true));
   }
-  start() {
+  refreshTitle() {
+    const S = this.S, A = this.akun, has = St.hasProgress(S);
+    $('go-continue').textContent = has ? '▶ LANJUTKAN' : '▶ MULAI';
+    $('go-new').classList.toggle('hide', !has); $('go-new').textContent = 'Permainan baru'; if (this.titleArm) this.titleArm();
+    $('go-akun').textContent = A.masuk ? '👤 Akun' : '👤 Masuk / Daftar';
+    $('acct').textContent = !AKUN_AKTIF ? '' : A.masuk ? '👤 ' + A.u.nama + ' (@' + A.u.username + ') · ' + A.statusText() : 'Bermain tanpa akun — progres hanya di perangkat ini.';
+  }
+  /* ---------- akun ---------- */
+  onAkunStatus() { if (!this.started && this.akun) this.refreshTitle(); }
+  onKonflik() {
+    if (this.modalOpen) { this.toast('⚠ Data akun berbeda dengan perangkat ini. Buka Menu → Akun.', 'bad'); return; }
+    this.ui.open('akun');
+  }
+  /** Ganti seluruh keadaan permainan (masuk, keluar, impor, reset, prestise). */
+  gantiState(S, bersih) {
+    this.S = S; this.achSeen = null; this.playerDead = false; $('death').classList.add('hide');
+    this.fire = false; this.mine = null; this.setLatch(false);
+    St.saveState(S);
+    if (bersih) this.akun.markClean(); else this.akun.touch(true);
+    if (this.started) this.reenter(); else this.refreshTitle();
+    this.refreshHud(true);
+  }
+  reenter() {
+    const S = this.S;
+    if (S.hp <= 0) S.hp = St.maxHp(S);
+    if (S.inCave && S.level >= 1) this.buildCave(S.level, 'resume'); else this.buildSurfaceArea(true);
+    this.setHeld(); this.refreshHud(true);
+  }
+  /** Hasil masuk/sinkronisasi dari Akun.adopt(). */
+  terapkanAkun(r, awal) {
+    if (!r) return;
+    if (r.act === 'konflik') { this.refreshTitle(); this.ui.open('akun'); return; }
+    if (r.act === 'server' || r.act === 'baru') this.gantiState(r.S, true);
+    else if (r.act === 'lokal') { if (!awal) this.gantiState(r.S, !this.akun.dirty); else this.refreshTitle(); }
+    else this.refreshTitle();
+    if (!awal && r.ok) this.toast('Masuk sebagai ' + this.akun.u.nama, 'good');
+    if (this.akun.dirty) this.akun.touch(true);
+  }
+  akunBaru(unggah) {
+    if (unggah) { St.saveState(this.S); this.akun.markClean(); this.refreshTitle(); } else this.gantiState(St.newState(), true);
+    this.refreshTitle();
+  }
+  terapkanKeluar() { this.gantiState(St.loadState(), true); }
+  importState(o) { this.ui.close(); this.gantiState(St.normalize(o), false); this.toast('Kode simpan dimuat!', 'good'); }
+  resetGame() {
+    if (this.started) this.ui.close();
+    this.gantiState(St.newState(), !this.akun.masuk);
+    if (this.akun.masuk && this.akun.siap) this.akun.forcePush();
+    this.toast('Permainan diulang dari awal.', '');
+  }
+  doPrestige() {
+    this.ui.close(); this.sfx('levelup');
+    this.gantiState(St.doPrestige(this.S), false);
+    this.toast('⭐ Prestise! Bintang +1, bonus penjualan naik.', 'good'); this.akun.pushNow();
+  }
+  async start() {
+    if (this.akun.conflict) { this.ui.open('akun'); return; }
+    if (this.akun.syncing) {
+      $('go-continue').textContent = '☁ Menyinkronkan…';
+      await Promise.race([this.akun.syncing, new Promise((r) => setTimeout(r, 6000))]);
+      if (this.akun.conflict) { this.ui.open('akun'); return; }
+      this.refreshTitle();
+    }
+    if (this.started) return;
     initAudio(); this.applySettings();
     $('title').classList.add('hide'); $('hud').classList.remove('hide');
     this.started = true; this.applyInputMode();
@@ -214,7 +282,7 @@ class Game {
     Object.assign(this.player, { x: sp.x, y: sp.y, z: sp.z, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: 0 });
     S.inCave = false; S.insured = false; S.hp = St.maxHp(S); S.lamp = LAMP.tank[S.lampLv];
     this.playerDead = false; this.invT = 0;
-    St.ensureQuests(S); this.spawnFollowers(); this.setHeld(); this.save();
+    St.ensureQuests(S); this.spawnFollowers(); this.setHeld(); this.save(!first);
   }
   exitToSurface(reason) {
     this.fade('Kembali ke desa…', () => {
@@ -382,8 +450,8 @@ class Game {
     $('bt-skill').addEventListener('click', (e) => { e.currentTarget.blur(); if (this.started) this.ui.open('skill'); });
     $('bt-menu').addEventListener('click', (e) => { e.currentTarget.blur(); if (this.started) this.ui.open('menu'); });
     $('death-ok').addEventListener('click', () => { $('death').classList.add('hide'); this.exitToSurface('death'); });
-    window.addEventListener('beforeunload', () => this.save());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
+    window.addEventListener('beforeunload', () => { this.save(); this.akun.flush(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); this.akun.flush(); } });
   }
   applyInputMode() {
     const t = this.touchUI;
@@ -407,6 +475,7 @@ class Game {
   }
   onModal(open) {
     this.modalOpen = open;
+    if (!open && !this.started) { try { if (!this.touchUI) $('go-continue').focus({ preventScroll: true }); } catch (_) {} this.refreshTitle(); }
     if (open) { this.fire = false; this.keys = {}; this.setLatch(false); this.mine = null; if (document.pointerLockElement) document.exitPointerLock(); }
 
   }
@@ -428,7 +497,10 @@ class Game {
     this.floats.push({ el, x, y, z, t: 0 });
   }
   shake(a) { this.shakeAmt = Math.max(this.shakeAmt, a); }
-  save() { if (!this.started) return; this.S.hp = Math.max(1, this.S.hp); St.saveState(this.S); }
+  save(urgent) {
+    if (!this.started || this.akun.conflict) return; // saat memilih data akun, jangan menimpa salinan perangkat
+    this.S.hp = Math.max(1, this.S.hp); St.saveState(this.S); this.akun.touch(urgent);
+  }
   checkAch() { const n = St.achReady(this.S); const d = $('dot-skill'); }
 
   /* ---------- HUD ---------- */
@@ -498,7 +570,7 @@ class Game {
     let t = 'Kamu kehilangan <b>' + r.lost + '</b> barang bawaan' + (r.kept ? ' (asuransi menyelamatkan <b>' + r.kept + '</b>)' : '') + '.<br>Semua perbekalan hilang. Alat dan senjata kini <b>setengah awet</b>.';
     $('death-txt').innerHTML = t; $('death').classList.remove('hide'); try { $('death-ok').focus(); } catch (_) {}
     if (document.pointerLockElement) document.exitPointerLock();
-    St.saveState(S);
+    St.saveState(S); this.akun.touch(true);
   }
   useConsumable(k) {
     const S = this.S, P = this.player;
@@ -643,7 +715,7 @@ class Game {
     requestAnimationFrame(this.loop);
     let dt = (now - this.last) / 1000; this.last = now; if (dt > 0.05) dt = 0.05; if (dt <= 0) return;
     this.timeAcc += dt;
-    try { if (this.started) this.update(dt); this.render(dt); } catch (e) { console.error(e); if (!this._err) { this._err = true; this.toast('Kesalahan: ' + e.message, 'bad'); } }
+    try { if (this.started) { this.update(dt); this.akun.tick(dt); } this.render(dt); } catch (e) { console.error(e); if (!this._err) { this._err = true; this.toast('Kesalahan: ' + e.message, 'bad'); } }
   }
   update(dt) {
     const S = this.S;

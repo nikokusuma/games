@@ -5,19 +5,26 @@ import {
   levelInfo, VERSION, VERSION_DATE, ORE_NAMES, ORE_COLORS, MOB_STATS, oreTier,
 } from './data.js';
 import * as St from './state.js';
+import { panelAkun, aksiAkun, newForm } from './akunui.js';
+import { AKUN_AKTIF } from './akun.js';
 
 const hexc = (c) => (c === -1 ? 'linear-gradient(90deg,#f66,#fd6,#6f6,#6df,#d6f)' : '#' + (c >>> 0).toString(16).padStart(6, '0'));
 const coin = (n) => '🪙' + fmt(n);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const g_akun = (ui) => ui.g.akun;
 const durCol = (f) => (f > 0.5 ? '#58c860' : f > 0.2 ? '#e8b84a' : '#e0483c');
 
 export class UI {
   constructor(g) {
     this.g = g; this.cur = null; this.tab = 0; this.arg = null; this.confirm = null;
+    this.f = newForm(); this.pesan = null; this.busy = false; this.papanMuat = false;
     this.el = document.getElementById('modal'); this.titleEl = document.getElementById('m-title');
     this.tabsEl = document.getElementById('m-tabs'); this.body = document.getElementById('m-body');
     this.closeBtn = document.getElementById('m-close');
     this.closeBtn.addEventListener('click', () => this.close());
     window.addEventListener('keydown', (e) => this.onKey(e));
+    const catat = (e) => { const t = e.target, k = t && t.dataset && t.dataset.f; if (k) this.f[k] = t.type === 'checkbox' ? t.checked : t.value; };
+    this.el.addEventListener('input', catat); this.el.addEventListener('change', catat);
     this.el.addEventListener('click', (e) => {
       const t = e.target.closest('[data-tab]');
       if (t) { this.tab = +t.dataset.tab; this.g.sfx('ui'); this.confirm = null; this.render(); return; }
@@ -28,19 +35,21 @@ export class UI {
   }
   get open_() { return !this.el.classList.contains('hide'); }
   open(name, tab = 0, arg = null) {
-    this.cur = name; this.tab = tab; this.arg = arg; this.confirm = null;
+    this.cur = name; this.tab = tab; this.arg = arg; this.confirm = null; this.pesan = null;
+    this.el.classList.toggle('over', !this.g.started); // dari layar judul: tampil di atasnya
     this.el.classList.remove('hide'); this.g.onModal(true); this.render(true);
     this.initialFocus();
   }
   close() {
     if (!this.open_) return;
-    this.el.classList.add('hide'); this.cur = null; this.g.onModal(false); this.g.save();
+    this.el.classList.add('hide'); this.el.classList.remove('over'); this.cur = null; this.g.save();
     const ae = document.activeElement; if (ae && ae !== document.body) ae.blur();
+    this.g.onModal(false);
   }
   /* ---------- keyboard ---------- */
   focusList(zone) {
     if (zone === 'tabs') return [...this.tabsEl.querySelectorAll('button')];
-    return [...this.body.querySelectorAll('button:not(.off)')];
+    return [...this.body.querySelectorAll('button:not(.off), input')];
   }
   focusEl(el) { if (!el || this.g.touchUI) return; try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
   initialFocus() {
@@ -52,12 +61,15 @@ export class UI {
     const c = e.code, tag = e.target && e.target.tagName, typing = tag === 'TEXTAREA' || tag === 'INPUT';
     if (c === 'Escape' || (!typing && ((c === 'KeyI' && this.cur === 'bag') || (c === 'KeyK' && this.cur === 'skill') || (c === 'KeyP' && this.cur === 'menu')))) { e.preventDefault(); this.close(); return; }
     if (c === 'Tab') {
-      const list = [this.closeBtn, ...this.focusList('tabs'), ...this.body.querySelectorAll('button:not(.off), textarea')];
+      const list = [this.closeBtn, ...this.focusList('tabs'), ...this.body.querySelectorAll('button:not(.off), textarea, input')];
       const i = list.indexOf(document.activeElement);
       const n = e.shiftKey ? (i <= 0 ? list.length - 1 : i - 1) : (i >= list.length - 1 ? 0 : i + 1);
       e.preventDefault(); this.focusEl(list[n]); return;
     }
-    if (typing) return;
+    if (typing && tag === 'INPUT' && c === 'Enter') {
+      const b = this.body.querySelector('[data-enter]:not(.off)'); if (b) { e.preventDefault(); b.click(); } return;
+    }
+    if (typing && !(tag === 'INPUT' && (c === 'ArrowDown' || c === 'ArrowUp'))) return;
     if (c === 'ArrowLeft' || c === 'ArrowRight') {
       const n = this.focusList('tabs').length; if (!n || this.tabsEl.classList.contains('hide')) return;
       e.preventDefault(); this.tab = (this.tab + (c === 'ArrowRight' ? 1 : n - 1)) % n; this.confirm = null; this.g.sfx('ui'); this.render(true, 'tabs'); return;
@@ -98,8 +110,10 @@ export class UI {
 
   /* ---------- aksi ---------- */
   act(a, d) {
+    if (a.startsWith('a_')) { aksiAkun(this, a, d); return; }
     const g = this.g, S = g.S;
     switch (a) {
+      case 'akun': this.open('akun'); return;
       case 'buygear': {
         const kind = d.k, t = +d.t, price = GEAR[kind].price[t - 1];
         if (S.money < price) return this.buyFail();
@@ -160,7 +174,7 @@ export class UI {
       case 'drop': { const key = d.k; delete S.inv[key]; g.sfx('ui'); break; }
       case 'toggle': { S.settings[d.k] = !S.settings[d.k]; g.applySettings(); break; }
       case 'sens': { S.settings.sens = Math.max(0.4, Math.min(2.5, +(S.settings.sens + +d.d).toFixed(1))); break; }
-      case 'savenow': { g.save(); this.say('Tersimpan!', 'good'); break; }
+      case 'savenow': { g.save(); if (g.akun.masuk) g.akun.pushNow(); this.say(g.akun.masuk ? 'Tersimpan (perangkat + akun)!' : 'Tersimpan!', 'good'); break; }
       case 'export': { this.arg = St.exportSave(S); break; }
       case 'import': { const v = document.getElementById('imp'); const o = St.importSave(v ? v.value : ''); if (!o) { this.buyFail('Kode tidak valid'); return; } g.importState(o); return; }
       case 'resume': this.close(); return;
@@ -415,16 +429,18 @@ export class UI {
   }
 
   /* ---------- panel: menu ---------- */
+  p_akun() { return panelAkun(this); }
   p_menu() {
     const S = this.g.S;
     if (this.tab === 0) {
       return { title: '☰ Menu', tabs: ['Jeda', 'Pengaturan', 'Tentang'], html: `<div class="center" style="display:flex;flex-direction:column;gap:8px;align-items:center;padding:10px">
         <button class="btn g" style="font-size:15px;padding:10px 24px" data-a="resume">▶ Lanjutkan</button>
         <button class="btn" data-a="savenow">💾 Simpan sekarang</button>
+        ${AKUN_AKTIF ? `<button class="btn ${g_akun(this).conflict ? 'r' : 'b'}" data-a="akun">${g_akun(this).conflict ? '⚠ Pilih data akun' : g_akun(this).masuk ? '👤 Akun: ' + esc(g_akun(this).u.nama) : '👤 Masuk / Daftar akun'}</button>` : ''}
         <button class="btn b" data-a="toscroll">📜 Pulang dengan gulungan (${S.cons.scroll})</button>
         <button class="btn" data-a="unstick">🆘 Tersangkut? Pindah ke tempat aman</button>
         <button class="btn" data-a="fullscreen">⛶ Layar penuh</button>
-        <div class="mut" style="max-width:420px;line-height:1.6">Permainan tersimpan otomatis di perangkat ini. Rekor: tingkat ${S.maxLevel}.</div></div>` };
+        <div class="mut" style="max-width:420px;line-height:1.6">Permainan tersimpan otomatis di perangkat ini${g_akun(this).masuk ? ' dan di akunmu' : ''}. Rekor: tingkat ${S.maxLevel}.${g_akun(this).masuk ? '<br>' + esc(g_akun(this).statusText()) : ''}</div></div>` };
     }
     if (this.tab === 1) {
       const t = (k, label) => `<div class="row"><div class="inf"><b>${label}</b></div><button class="btn ${S.settings[k] ? 'g' : 'r'}" data-a="toggle" data-k="${k}">${S.settings[k] ? 'AKTIF' : 'MATI'}</button></div>`;
