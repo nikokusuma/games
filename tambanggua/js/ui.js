@@ -372,7 +372,7 @@ export class UI {
     }
     if (this.tab === 1) {
       const t = (k, label) => `<div class="row"><div class="inf"><b>${label}</b></div><button class="btn ${S.settings[k] ? 'g' : 'r'}" data-a="toggle" data-k="${k}">${S.settings[k] ? 'AKTIF' : 'MATI'}</button></div>`;
-      let h = t('sound', '🔊 Suara') + t('arrow', '🧭 Penunjuk arah tangga');
+      let h = t('sound', '🔊 Suara') + t('arrow', '🧭 Penunjuk arah tangga') + t('tapMine', '⛏ Tombol aksi layar sentuh: ketuk = mulai/berhenti (tanpa menahan)');
       h += `<div class="row"><div class="inf"><b>🖱️ Kepekaan melihat: ${S.settings.sens.toFixed(1)}</b></div><div class="btns"><button class="btn" data-a="sens" data-d="-0.2">−</button><button class="btn" data-a="sens" data-d="0.2">+</button></div></div>`;
       h += `<h4>Cadangan data</h4><div class="btns" style="justify-content:flex-start"><button class="btn b" data-a="export">Buat kode simpan</button></div>`;
       if (this.arg) h += `<textarea readonly style="width:100%;height:70px;margin-top:6px;background:#120c06;color:#fff;border:2px solid var(--line);font-size:10px;user-select:text;-webkit-user-select:text">${this.arg}</textarea>`;
