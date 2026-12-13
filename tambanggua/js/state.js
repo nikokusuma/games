@@ -20,7 +20,7 @@ export function newState() {
     ach: {}, pets: { owned: {}, active: null },
     quests: { day: '', list: [] },
     stars: 0, insured: false, inCave: false, level: 1,
-    settings: { sound: true, arrow: true, sens: 1 }, created: Date.now(), hp: 0,
+    settings: { sound: true, arrow: true, sens: 1, tapMine: false }, created: Date.now(), hp: 0,
   };
 }
 export function loadState() {

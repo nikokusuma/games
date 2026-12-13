@@ -1,6 +1,6 @@
 # ⛏️ Tambang Gua — Kolektor Bawah Tanah
 
-**Versi 1.0.1** · 13 Desember 2026
+**Versi 1.0.2** · 13 Desember 2026
 
 Game bergaya Minecraft (dunia blok 3D, orang pertama) dengan tema penambang: turun ke gua tanpa dasar, tambang bijih, lawan tengkorak dan bos, lalu jual hasilnya di desa untuk menjadi **Kolektor Agung**.
 
@@ -58,3 +58,4 @@ tambanggua/
 
 - **1.0.0** (13 Des 2026) — rilis pertama: gua tak terbatas, bos tiap 10 tingkat, desa dengan 8 bangunan, ekonomi, skill, prestise, hewan peliharaan, dukungan layar sentuh.
 - **1.0.1** (13 Des 2026) — perbaikan karakter menembus dunia: posisi saat kepala membentur langit-langit salah dihitung sehingga karakter terdorong masuk ke dalam blok dan bisa lolos ke luar peta. Ditambah pengaman anti-macet (otomatis memindahkan ke tempat aman) dan tombol "Tersangkut? Pindah ke tempat aman" di menu jeda.
+- **1.0.2** (13 Des 2026) — layar sentuh: tombol aksi (⛏) kini kebal terhadap tekan-lama/gestur browser (mis. Vivaldi) yang bisa membatalkan tahanan, dan ada opsi baru di Menu → Pengaturan: *ketuk = mulai/berhenti* sehingga menambang tidak harus ditahan.
