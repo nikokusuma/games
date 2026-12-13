@@ -25,6 +25,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--txt);
 #hud-tr{right:10px;top:10px;display:flex;gap:6px;pointer-events:auto}
 .ibtn{width:42px;height:42px;background:var(--panel);border:3px solid var(--line);color:var(--gold2);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-family:inherit}
 .ibtn:active{transform:translateY(2px)}
+button.ibtn{padding:0}
+.ibtn .kh{display:none}
+.kh{position:absolute;left:1px;bottom:0;font-size:9px;line-height:11px;color:#fff;background:rgba(0,0,0,.65);padding:0 2px;font-weight:700}
+body.kb .ibtn .kh{display:block}
+.btn:focus-visible,.mtab:focus-visible,.mhead .x:focus-visible,.ibtn:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #000}
+.btn:focus-visible{z-index:1;position:relative}
 .ibtn .dot{position:absolute;right:-4px;top:-4px;background:var(--red);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;line-height:16px;text-align:center;border:1px solid #000}
 #boss{left:50%;top:12px;transform:translateX(-50%);width:min(420px,52vw);text-align:center;font-size:14px;color:#ffb0a0}
 #boss .bar{height:16px}#boss .bar i{background:linear-gradient(#d060ff,#6020a0)}
@@ -115,6 +121,33 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--txt);
   #t-act{right:16px;bottom:56px;width:80px;height:80px}#t-jump{right:108px;bottom:18px;width:62px;height:62px}#t-use{right:18px;bottom:152px;width:60px;height:60px}
   .mbody{font-size:12px}
 }
+/* HP tegak / layar sempit: bilah alat selebar layar, kontrol sentuh di atasnya */
+@media (orientation:portrait){
+  #hotbar{left:50%;transform:translateX(-50%);width:calc(100vw - 12px);max-width:560px;bottom:6px;gap:3px}
+  .slot{flex:1 1 0;width:auto;min-width:0;height:46px;font-size:18px;border-width:2px}
+  .slot.sel{transform:translateY(-3px)}
+  #hud-tl{width:min(190px,52vw)}
+  #joy{left:12px;bottom:76px;width:112px;height:112px}
+  #t-act{right:14px;bottom:132px;width:84px;height:84px}
+  #t-jump{right:108px;bottom:80px;width:64px;height:64px}
+  #t-use{right:22px;bottom:226px;width:62px;height:62px}
+  #prompt{bottom:200px;font-size:13px;max-width:92vw;text-align:center}
+  #feed{top:34%}
+  #title .how{font-size:11px}
+}
+/* tablet layar sentuh: kontrol lebih besar */
+@media (pointer:coarse) and (min-width:900px) and (min-height:600px){
+  #joy{width:150px;height:150px;left:30px;bottom:34px}#stick{width:70px;height:70px;margin:-35px 0 0 -35px}
+  #t-act{width:116px;height:116px;right:40px;bottom:90px;font-size:46px}
+  #t-jump{width:90px;height:90px;right:176px;bottom:34px}
+  #t-use{width:84px;height:84px;right:44px;bottom:226px}
+  .slot{width:58px;height:62px;font-size:26px}.ibtn{width:50px;height:50px;font-size:24px}
+  #hud-tl{width:260px;font-size:15px}.bar{height:16px}.bar b{font-size:12px;line-height:16px}
+}
+@media (pointer:coarse) and (min-width:900px) and (min-height:600px) and (orientation:portrait){
+  #joy{bottom:100px}#t-act{bottom:150px}#t-jump{bottom:96px}#t-use{bottom:270px}#prompt{bottom:260px}
+  #hotbar{width:min(720px,96vw);max-width:720px;bottom:12px}
+}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
@@ -131,9 +164,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--txt);
     <div id="money"></div>
   </div>
   <div id="hud-tr">
-    <div class="ibtn" id="bt-bag" title="Tas">🎒</div>
-    <div class="ibtn" id="bt-skill" title="Skill">⭐<span class="dot hide" id="dot-skill"></span></div>
-    <div class="ibtn" id="bt-menu" title="Menu">☰</div>
+    <button type="button" class="ibtn" id="bt-bag" title="Tas (I)" aria-label="Tas">🎒<span class="kh">I</span></button>
+    <button type="button" class="ibtn" id="bt-skill" title="Skill (K)" aria-label="Skill">⭐<span class="dot hide" id="dot-skill"></span><span class="kh">K</span></button>
+    <button type="button" class="ibtn" id="bt-menu" title="Menu (Esc)" aria-label="Menu">☰<span class="kh">Esc</span></button>
   </div>
   <div id="boss" class="px hide"><div id="boss-name"></div><div class="bar"><i></i></div></div>
   <div id="guide" class="px hide"><span id="guide-arrow">➤</span><b id="guide-txt"></b></div>
@@ -151,12 +184,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--txt);
 
 <div id="touch" class="hide">
   <div id="joy"><div id="stick"></div></div>
-  <div class="tb" id="t-act">⛏️</div>
-  <div class="tb" id="t-jump">⬆</div>
-  <div class="tb hide" id="t-use">E</div>
+  <div class="tb" id="t-act" role="button" aria-label="Tambang / serang">⛏️</div>
+  <div class="tb" id="t-jump" role="button" aria-label="Lompat">⬆</div>
+  <div class="tb hide" id="t-use" role="button" aria-label="Gunakan / bicara">E</div>
 </div>
 
-<div id="modal" class="hide"><div class="mbox"><div class="mhead"><span id="m-title"></span><button class="x" id="m-close">✕</button></div><div class="mtabs" id="m-tabs"></div><div class="mbody" id="m-body"></div></div></div>
+<div id="modal" class="hide"><div class="mbox"><div class="mhead"><span id="m-title"></span><button type="button" class="x" id="m-close" aria-label="Tutup (Esc)" title="Tutup (Esc)">✕</button></div><div class="mtabs" id="m-tabs"></div><div class="mbody" id="m-body"></div></div></div>
 
 <div id="death" class="hide">
   <h2>KAMU PINGSAN!</h2>
@@ -177,9 +210,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--txt);
     <button class="btn" id="go-continue" style="font-size:18px;padding:12px 26px">▶ MULAI</button>
     <button class="btn b hide" id="go-new" style="font-size:13px;padding:12px 14px">Permainan baru</button>
   </div>
-  <div class="how" id="how-keys">
-    <b>Komputer:</b> <span class="kbd">W A S D</span> jalan · <span class="kbd">Spasi</span> lompat · mouse arahkan · klik kiri tahan = tambang/serang · <span class="kbd">E</span> / klik kanan = bicara/buka · <span class="kbd">1-8</span> pilih alat · <span class="kbd">I</span> tas · <span class="kbd">K</span> skill · <span class="kbd">Esc</span> menu<br>
-    <b>Layar sentuh:</b> joystick kiri untuk jalan, geser layar kanan untuk melihat, tombol ⛏ untuk menambang/menyerang.
+  <div class="how" id="how-kb">
+    <b>Keyboard &amp; mouse:</b> <span class="kbd">W A S D</span> jalan · <span class="kbd">← ↑ → ↓</span> melihat · <span class="kbd">Spasi</span> lompat · <span class="kbd">F</span> / <span class="kbd">J</span> tahan = tambang/serang · <span class="kbd">E</span> bicara/buka/tangga · <span class="kbd">1-8</span> pilih alat (tekan lagi = pakai) · <span class="kbd">Q</span> <span class="kbd">R</span> ganti alat · <span class="kbd">I</span> tas · <span class="kbd">K</span> skill · <span class="kbd">Esc</span> menu · <span class="kbd">M</span> suara<br>
+    Mouse: klik layar lalu arahkan · klik kiri tahan = tambang/serang · klik kanan = <span class="kbd">E</span><br>
+    Di toko &amp; menu: <span class="kbd">Tab</span> / <span class="kbd">↑ ↓</span> pindah tombol · <span class="kbd">Enter</span> pilih · <span class="kbd">← →</span> ganti tab · <span class="kbd">Esc</span> tutup
+  </div>
+  <div class="how hide" id="how-touch">
+    <b>Layar sentuh:</b> joystick kiri untuk jalan, geser layar kanan untuk melihat, tombol ⛏ untuk menambang/menyerang (bisa diubah jadi ketuk di Menu → Pengaturan), ⬆ lompat, tombol E muncul saat ada yang bisa dibuka. Ketuk kotak di bawah untuk memilih alat.
   </div>
   <div class="how" id="title-ver"></div>
 </div>
