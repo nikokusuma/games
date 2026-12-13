@@ -69,6 +69,8 @@ class Game {
     this.fogFar = 20; this.timeAcc = 0; this.saveT = 0; this.lampWarn = 0; this.regenT = 0; this.crumbleT = 0; this.hazT = 0; this.lastDir = { x: 0, z: 1 };
     this.joy = { id: null, x: 0, y: 0 }; this.look = { id: null, x: 0, y: 0 };
     this.petObj = null; this.cartObj = null; this.sparkle = null; this.mouseLocked = false; this.fallPeak = 0; this.wasAir = false; this.bagMsgT = 0;
+    const mm = (q) => (window.matchMedia ? window.matchMedia(q).matches : false);
+    this.touchUI = mm('(pointer: coarse)') || (IS_TOUCH && !mm('(any-pointer: fine)'));
     this.buildOutline(); this.buildHeld(); this.buildSurface(); this.buildHotbar(); this.bindInput(); this.resize();
     window.addEventListener('resize', () => this.resize());
     $('ver').textContent = 'v' + VERSION;
@@ -90,6 +92,14 @@ class Game {
     $('go-continue').textContent = has ? '▶ LANJUTKAN' : '▶ MULAI';
     $('go-new').classList.toggle('hide', !has);
     $('go-continue').addEventListener('click', () => this.start());
+    this.applyInputMode();
+    try { $('go-continue').focus({ preventScroll: true }); } catch (_) {}
+    $('title').addEventListener('keydown', (e) => {
+      if (!/^Arrow/.test(e.code)) return;
+      const l = [...$('title').querySelectorAll('button')].filter((b) => !b.classList.contains('hide')); if (!l.length) return;
+      const i = Math.max(0, l.indexOf(document.activeElement)), d = (e.code === 'ArrowLeft' || e.code === 'ArrowUp') ? -1 : 1;
+      e.preventDefault(); l[(i + d + l.length) % l.length].focus();
+    });
     let armed = false;
     $('go-new').addEventListener('click', () => {
       if (!armed) { armed = true; $('go-new').textContent = 'Yakin? Klik lagi'; return; }
@@ -99,14 +109,15 @@ class Game {
   start() {
     initAudio(); this.applySettings();
     $('title').classList.add('hide'); $('hud').classList.remove('hide');
-    if (IS_TOUCH) $('touch').classList.remove('hide');
-    this.started = true;
+    this.started = true; this.applyInputMode();
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     if (this.S.hp <= 0) this.S.hp = St.maxHp(this.S);
     if (this.S.inCave && this.S.level >= 1) this.buildCave(this.S.level, 'resume');
     else this.buildSurfaceArea(true);
-    if (!IS_TOUCH) this.canvas.requestPointerLock && this.canvas.requestPointerLock();
+    if (!this.touchUI && this.canvas.requestPointerLock) { try { const r = this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
     this.refreshHud(true);
     this.toast('Selamat datang, Kolektor! Desa ada di sekitarmu; gua di utara.', '');
+    if (this.touchUI && window.innerHeight > window.innerWidth && window.innerWidth < 600) setTimeout(() => this.toast('Tips: putar HP ke mode mendatar agar layar lebih luas', ''), 1500);
   }
   applySettings() { setSound(this.S.settings.sound); if (!this.S.settings.tapMine && this.touchLatch) this.setLatch(false); }
 
@@ -273,24 +284,35 @@ class Game {
 
   /* ---------- masukan ---------- */
   bindInput() {
+    const GAMEKEYS = /^(Key[WASDEFJQRKIPM]|Arrow(Up|Down|Left|Right)|Space|Digit[1-8])$/;
     window.addEventListener('keydown', (e) => {
-      if (!this.started) return;
-      if (e.code === 'Tab') e.preventDefault();
-      if (this.modalOpen) { if (e.code === 'Escape' || (e.code === 'KeyI' && this.ui.cur === 'bag') || (e.code === 'KeyK' && this.ui.cur === 'skill')) this.ui.close(); return; }
+      if (!this.started || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (GAMEKEYS.test(e.code)) this.setInputMode(false);
+      if (this.modalOpen || this.playerDead) return; // panel ditangani UI (ui.js); layar pingsan memakai Enter/Spasi pada tombolnya
+      const ae = document.activeElement; if (ae && ae.classList && ae.classList.contains('ibtn')) ae.blur();
+      if (e.code === 'Tab' || e.code === 'Space' || /^Arrow/.test(e.code)) e.preventDefault();
       this.keys[e.code] = true;
-      if (e.code === 'Space') { this.jumpReq = 0.15; e.preventDefault(); }
+      if (e.code === 'Space') this.jumpReq = 0.15;
       if (e.code === 'KeyE') this.interactReq = true;
+      if ((e.code === 'KeyF' || e.code === 'KeyJ') && !e.repeat) this.firePressed = true;
       if (e.code === 'KeyI' || e.code === 'Tab') this.ui.open('bag');
       if (e.code === 'KeyK') this.ui.open('skill');
-      if (e.code === 'Escape') this.ui.open('menu');
+      if (e.code === 'Escape' || e.code === 'KeyP') this.ui.open('menu');
+      if (e.code === 'KeyQ' && !e.repeat) this.pressSlotDirect((this.slot + 7) % 8);
+      if (e.code === 'KeyR' && !e.repeat) this.pressSlotDirect((this.slot + 1) % 8);
       if (e.code === 'KeyM') { this.S.settings.sound = !this.S.settings.sound; this.applySettings(); this.toast(this.S.settings.sound ? 'Suara aktif' : 'Suara mati', ''); }
-      const m = /^Digit([1-8])$/.exec(e.code); if (m) this.pressSlot(+m[1] - 1);
+      const m = /^Digit([1-8])$/.exec(e.code); if (m && !e.repeat) this.pressSlot(+m[1] - 1);
     });
+    // deteksi perangkat masukan: sentuh <-> mouse
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') this.setInputMode(true);
+      else if (e.pointerType === 'mouse') this.setInputMode(false);
+    }, true);
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     this.canvas.addEventListener('mousedown', (e) => {
       if (!this.started || this.modalOpen) return;
       initAudio();
-      if (!IS_TOUCH && document.pointerLockElement !== this.canvas) { this.canvas.requestPointerLock && this.canvas.requestPointerLock(); return; }
+      if (!this.touchUI && document.pointerLockElement !== this.canvas) { try { const r = this.canvas.requestPointerLock && this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} return; }
       if (e.button === 0) { this.fire = true; this.firePressed = true; }
       if (e.button === 2) this.interactReq = true;
     });
@@ -302,7 +324,7 @@ class Game {
       this.player.yaw -= e.movementX * s; this.player.pitch = Math.max(-1.5, Math.min(1.5, this.player.pitch - e.movementY * s));
     });
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement !== this.canvas && this.started && !this.modalOpen && !IS_TOUCH && !this.transition && !this.playerDead) this.ui.open('menu');
+      if (document.pointerLockElement !== this.canvas && this.started && !this.modalOpen && !this.touchUI && !this.transition && !this.playerDead) this.ui.open('menu');
     });
     window.addEventListener('wheel', (e) => { if (this.started && !this.modalOpen) this.pressSlotDirect((this.slot + (e.deltaY > 0 ? 1 : 7)) % 8); }, { passive: true });
     window.addEventListener('blur', () => { this.keys = {}; this.fire = false; });
@@ -356,13 +378,21 @@ class Game {
     });
     bind('t-jump', () => { this.jumpReq = 0.15; this.jumpHeld = true; }, () => { this.jumpHeld = false; });
     bind('t-use', () => { this.interactReq = true; });
-    $('bt-bag').addEventListener('click', () => { if (this.started) this.ui.open('bag'); });
-    $('bt-skill').addEventListener('click', () => { if (this.started) this.ui.open('skill'); });
-    $('bt-menu').addEventListener('click', () => { if (this.started) this.ui.open('menu'); });
+    $('bt-bag').addEventListener('click', (e) => { e.currentTarget.blur(); if (this.started) this.ui.open('bag'); });
+    $('bt-skill').addEventListener('click', (e) => { e.currentTarget.blur(); if (this.started) this.ui.open('skill'); });
+    $('bt-menu').addEventListener('click', (e) => { e.currentTarget.blur(); if (this.started) this.ui.open('menu'); });
     $('death-ok').addEventListener('click', () => { $('death').classList.add('hide'); this.exitToSurface('death'); });
     window.addEventListener('beforeunload', () => this.save());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
   }
+  applyInputMode() {
+    const t = this.touchUI;
+    document.body.classList.toggle('kb', !t);
+    if (this.started) $('touch').classList.toggle('hide', !t);
+    $('how-kb').classList.toggle('hide', t); $('how-touch').classList.toggle('hide', !t);
+    if (!t) this.setLatch(false);
+  }
+  setInputMode(t) { if (this.touchUI === t) return; this.touchUI = t; this.applyInputMode(); }
   setLatch(on) {
     this.touchLatch = !!on; this.touchFire = this.touchLatch;
     const b = $('t-act'); if (b) b.classList.toggle('on', this.touchLatch);
@@ -377,8 +407,8 @@ class Game {
   }
   onModal(open) {
     this.modalOpen = open;
-    if (open) { this.fire = false; this.setLatch(false); this.mine = null; if (document.pointerLockElement) document.exitPointerLock(); }
-    else if (this.started && !IS_TOUCH) { /* klik kanvas untuk lanjut */ }
+    if (open) { this.fire = false; this.keys = {}; this.setLatch(false); this.mine = null; if (document.pointerLockElement) document.exitPointerLock(); }
+
   }
 
   /* ---------- umpan balik ---------- */
@@ -466,7 +496,7 @@ class Game {
     const S = this.S; this.sfx('die');
     const r = St.applyDeath(S); S.inCave = false; S.hp = 1; S.level = 1;
     let t = 'Kamu kehilangan <b>' + r.lost + '</b> barang bawaan' + (r.kept ? ' (asuransi menyelamatkan <b>' + r.kept + '</b>)' : '') + '.<br>Semua perbekalan hilang. Alat dan senjata kini <b>setengah awet</b>.';
-    $('death-txt').innerHTML = t; $('death').classList.remove('hide');
+    $('death-txt').innerHTML = t; $('death').classList.remove('hide'); try { $('death-ok').focus(); } catch (_) {}
     if (document.pointerLockElement) document.exitPointerLock();
     St.saveState(S);
   }
@@ -644,7 +674,10 @@ class Game {
   updatePlayer(dt) {
     const P = this.player, k = this.keys, w = this.world;
     let f = 0, s = 0;
-    if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyA || k.ArrowLeft) s -= 1; if (k.KeyD || k.ArrowRight) s += 1;
+    if (k.KeyW) f += 1; if (k.KeyS) f -= 1; if (k.KeyA) s -= 1; if (k.KeyD) s += 1;
+    const ls = this.S.settings.sens;
+    if (k.ArrowLeft) P.yaw += 2.3 * ls * dt; if (k.ArrowRight) P.yaw -= 2.3 * ls * dt;
+    if (k.ArrowUp) P.pitch = Math.min(1.5, P.pitch + 1.7 * ls * dt); if (k.ArrowDown) P.pitch = Math.max(-1.5, P.pitch - 1.7 * ls * dt);
     if (Number.isFinite(this.joy.x) && Number.isFinite(this.joy.y)) { f += -this.joy.y; s += this.joy.x; }
     const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
     const sp = (this.inCave ? 4.7 : 5.6) * (this.recall > 0 ? 0.0 : 1);
@@ -722,7 +755,7 @@ class Game {
 
   updateAction(dt) {
     const S = this.S, sl = SLOTS[this.slot], P = this.player;
-    const fire = this.fire || this.touchFire, press = this.firePressed; this.firePressed = false;
+    const fire = this.fire || this.touchFire || !!this.keys.KeyF || !!this.keys.KeyJ, press = this.firePressed; this.firePressed = false;
     this.cd -= dt; this.swingT = Math.max(0, this.swingT - dt * 2.6);
     const r = this.ray, e = this.eye(), d = this.lookDir();
     const blockDist = r ? r.dist : 99;
@@ -828,7 +861,7 @@ class Game {
     }
     const el = $('prompt'), ub = $('t-use');
     if (text) {
-      const t = (IS_TOUCH ? '' : '[E] ') + text; if (el.textContent !== t) el.textContent = t; el.classList.remove('hide'); ub.classList.remove('hide');
+      const t = (this.touchUI ? '' : '[E] ') + text; if (el.textContent !== t) el.textContent = t; el.classList.remove('hide'); ub.classList.remove('hide');
     } else { el.classList.add('hide'); ub.classList.add('hide'); }
   }
 

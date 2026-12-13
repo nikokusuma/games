@@ -15,7 +15,9 @@ export class UI {
     this.g = g; this.cur = null; this.tab = 0; this.arg = null; this.confirm = null;
     this.el = document.getElementById('modal'); this.titleEl = document.getElementById('m-title');
     this.tabsEl = document.getElementById('m-tabs'); this.body = document.getElementById('m-body');
-    document.getElementById('m-close').addEventListener('click', () => this.close());
+    this.closeBtn = document.getElementById('m-close');
+    this.closeBtn.addEventListener('click', () => this.close());
+    window.addEventListener('keydown', (e) => this.onKey(e));
     this.el.addEventListener('click', (e) => {
       const t = e.target.closest('[data-tab]');
       if (t) { this.tab = +t.dataset.tab; this.g.sfx('ui'); this.confirm = null; this.render(); return; }
@@ -28,19 +30,67 @@ export class UI {
   open(name, tab = 0, arg = null) {
     this.cur = name; this.tab = tab; this.arg = arg; this.confirm = null;
     this.el.classList.remove('hide'); this.g.onModal(true); this.render(true);
+    this.initialFocus();
   }
   close() {
     if (!this.open_) return;
     this.el.classList.add('hide'); this.cur = null; this.g.onModal(false); this.g.save();
+    const ae = document.activeElement; if (ae && ae !== document.body) ae.blur();
   }
-  render(top) {
+  /* ---------- keyboard ---------- */
+  focusList(zone) {
+    if (zone === 'tabs') return [...this.tabsEl.querySelectorAll('button')];
+    return [...this.body.querySelectorAll('button:not(.off)')];
+  }
+  focusEl(el) { if (!el || this.g.touchUI) return; try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
+  initialFocus() {
+    const t = this.tabsEl.querySelector('.mtab.on');
+    this.focusEl(this.tabsEl.classList.contains('hide') ? this.closeBtn : t || this.closeBtn);
+  }
+  onKey(e) {
+    if (!this.open_ || e.ctrlKey || e.metaKey || e.altKey) return;
+    const c = e.code, tag = e.target && e.target.tagName, typing = tag === 'TEXTAREA' || tag === 'INPUT';
+    if (c === 'Escape' || (!typing && ((c === 'KeyI' && this.cur === 'bag') || (c === 'KeyK' && this.cur === 'skill') || (c === 'KeyP' && this.cur === 'menu')))) { e.preventDefault(); this.close(); return; }
+    if (c === 'Tab') {
+      const list = [this.closeBtn, ...this.focusList('tabs'), ...this.body.querySelectorAll('button:not(.off), textarea')];
+      const i = list.indexOf(document.activeElement);
+      const n = e.shiftKey ? (i <= 0 ? list.length - 1 : i - 1) : (i >= list.length - 1 ? 0 : i + 1);
+      e.preventDefault(); this.focusEl(list[n]); return;
+    }
+    if (typing) return;
+    if (c === 'ArrowLeft' || c === 'ArrowRight') {
+      const n = this.focusList('tabs').length; if (!n || this.tabsEl.classList.contains('hide')) return;
+      e.preventDefault(); this.tab = (this.tab + (c === 'ArrowRight' ? 1 : n - 1)) % n; this.confirm = null; this.g.sfx('ui'); this.render(true, 'tabs'); return;
+    }
+    if (c === 'ArrowDown' || c === 'ArrowUp') {
+      e.preventDefault();
+      const list = this.focusList('body'), i = list.indexOf(document.activeElement);
+      if (c === 'ArrowDown') { this.focusEl(i < 0 ? list[0] : list[Math.min(list.length - 1, i + 1)]); }
+      else if (i > 0) this.focusEl(list[i - 1]);
+      else if (i === 0) this.initialFocus();
+      return;
+    }
+    if ((c === 'Enter' || c === 'Space') && (document.activeElement === document.body || !this.el.contains(document.activeElement))) { e.preventDefault(); this.focusEl(this.focusList('body')[0] || this.closeBtn); }
+  }
+  render(top, zoneForce) {
     const S = this.g.S, y = this.body.scrollTop;
+    // ingat posisi fokus keyboard agar tidak hilang saat panel digambar ulang
+    const ae = document.activeElement; let zone = zoneForce || null, idx = -1;
+    if (!zone && ae) {
+      if (this.body.contains(ae)) { zone = 'body'; idx = this.focusList('body').indexOf(ae); }
+      else if (this.tabsEl.contains(ae)) zone = 'tabs';
+      else if (ae === this.closeBtn) zone = 'x';
+    }
     const p = this['p_' + this.cur]();
     this.titleEl.textContent = p.title;
     this.tabsEl.innerHTML = p.tabs ? p.tabs.map((t, i) => `<button class="mtab ${i === this.tab ? 'on' : ''}" data-tab="${i}">${t}</button>`).join('') : '';
     this.tabsEl.classList.toggle('hide', !p.tabs);
     this.body.innerHTML = p.html;
     this.body.scrollTop = top ? 0 : y;
+    this.body.querySelectorAll('.btn.off').forEach((b) => { b.tabIndex = -1; b.setAttribute('aria-disabled', 'true'); });
+    if (zone === 'tabs') this.focusEl(this.tabsEl.querySelector('.mtab.on') || this.tabsEl.querySelector('button'));
+    else if (zone === 'body') { const l = this.focusList('body'); this.focusEl(l[Math.max(0, Math.min(idx, l.length - 1))] || this.closeBtn); }
+    else if (zone === 'x') this.closeBtn.focus({ preventScroll: true });
     this.g.refreshHud(true);
   }
   say(t, kind) { this.g.toast(t, kind); }
@@ -120,6 +170,11 @@ export class UI {
       case 'prestige': g.doPrestige(); return;
       case 'toscroll': { this.close(); g.useScroll(); return; }
       case 'unstick': { this.close(); g.unstick(true); return; }
+      case 'fullscreen': {
+        const el = document.documentElement;
+        try { if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); else this.say('Perangkat ini tidak mendukung layar penuh (tambahkan ke layar utama).', ''); } catch (_) {}
+        return;
+      }
     }
     this.render();
   }
@@ -368,6 +423,7 @@ export class UI {
         <button class="btn" data-a="savenow">💾 Simpan sekarang</button>
         <button class="btn b" data-a="toscroll">📜 Pulang dengan gulungan (${S.cons.scroll})</button>
         <button class="btn" data-a="unstick">🆘 Tersangkut? Pindah ke tempat aman</button>
+        <button class="btn" data-a="fullscreen">⛶ Layar penuh</button>
         <div class="mut" style="max-width:420px;line-height:1.6">Permainan tersimpan otomatis di perangkat ini. Rekor: tingkat ${S.maxLevel}.</div></div>` };
     }
     if (this.tab === 1) {
