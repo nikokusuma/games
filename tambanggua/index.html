@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ctext y=%2713%27 font-size=%2713%27%3E%E2%9B%8F%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120c06">
+<title>Tambang Gua — Kolektor Bawah Tanah</title>
+<style>
+:root{--bg:#120c06;--panel:#2b1d10;--panel2:#3a2814;--gold:#e8b84a;--gold2:#ffd98a;--txt:#f4e8d0;--mut:#b8a888;--red:#e0483c;--grn:#58c860;--blu:#58b0ff;--line:#6a4a22}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--txt);font-family:'Courier New',ui-monospace,Menlo,monospace;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.hide{display:none!important}
+.px{text-shadow:2px 2px 0 #000;letter-spacing:.3px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hud>*{position:absolute}
+#hud-tl{left:10px;top:10px;width:230px;font-size:13px}
+.bar{height:14px;background:#1c120a;border:2px solid #000;position:relative;margin-top:4px;box-shadow:0 0 0 1px #6a4a22}
+.bar i{display:block;height:100%;width:50%;transition:width .12s}
+.bar b{position:absolute;left:0;right:0;top:-1px;text-align:center;font-size:11px;line-height:14px;text-shadow:1px 1px 0 #000}
+#b-hp i{background:linear-gradient(#ff6a5a,#c02a20)}#b-lamp i{background:linear-gradient(#ffe070,#d09010)}#b-xp i{background:linear-gradient(#78e0ff,#2a80c0)}#b-bag i{background:linear-gradient(#c8a070,#7a5028)}
+#depth{font-size:15px;color:var(--gold2);margin-bottom:2px}
+#money{font-size:15px;color:#ffe070;margin-top:5px}
+#hud-tr{right:10px;top:10px;display:flex;gap:6px;pointer-events:auto}
+.ibtn{width:42px;height:42px;background:var(--panel);border:3px solid var(--line);color:var(--gold2);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-family:inherit}
+.ibtn:active{transform:translateY(2px)}
+.ibtn .dot{position:absolute;right:-4px;top:-4px;background:var(--red);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;line-height:16px;text-align:center;border:1px solid #000}
+#boss{left:50%;top:12px;transform:translateX(-50%);width:min(420px,52vw);text-align:center;font-size:14px;color:#ffb0a0}
+#boss .bar{height:16px}#boss .bar i{background:linear-gradient(#d060ff,#6020a0)}
+#feed{left:10px;top:38%;font-size:13px;display:flex;flex-direction:column;gap:2px}
+#feed div{animation:fd 2.6s forwards;text-shadow:1px 1px 0 #000}
+@keyframes fd{0%{opacity:0;transform:translateX(-10px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#toasts{left:50%;top:70px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:90vw}
+#toasts div{background:rgba(20,12,4,.88);border:2px solid var(--gold);padding:6px 12px;font-size:14px;animation:tf 3.4s forwards;text-align:center;max-width:90vw}
+#toasts div.bad{border-color:var(--red);color:#ffb0a0}#toasts div.good{border-color:var(--grn);color:#c0ffc0}#toasts div.big{font-size:20px;padding:10px 18px;border-width:3px;color:var(--gold2)}
+@keyframes tf{0%{opacity:0;transform:translateY(-8px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+#cross{left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);opacity:.9}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;mix-blend-mode:difference}
+#cross:before{left:10px;top:3px;width:2px;height:16px}#cross:after{top:10px;left:3px;height:2px;width:16px}
+#target{left:50%;top:calc(50% + 28px);transform:translateX(-50%);text-align:center;font-size:13px;min-width:140px}
+#target .bar{height:8px;margin-top:3px}#target .bar i{background:#fff}
+#prompt{left:50%;bottom:150px;transform:translateX(-50%);background:rgba(20,12,4,.88);border:2px solid var(--gold);padding:6px 14px;font-size:15px;color:var(--gold2)}
+#hotbar{left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:4px;pointer-events:auto}
+.slot{width:48px;height:52px;background:rgba(30,20,10,.85);border:3px solid #5a3a18;position:relative;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer}
+.slot.sel{border-color:#ffe070;background:rgba(80,56,20,.92);transform:translateY(-4px)}
+.slot.off{opacity:.38}
+.slot small{position:absolute;right:2px;bottom:1px;font-size:11px;text-shadow:1px 1px 0 #000}
+.slot em{position:absolute;left:2px;top:0;font-size:9px;font-style:normal;color:#aaa}
+.slot .d{position:absolute;left:3px;right:3px;bottom:3px;height:3px;background:#000}.slot .d i{display:block;height:100%}
+#guide{left:50%;top:92px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gold2)}
+#guide span{display:inline-block;font-size:22px;transition:transform .1s}
+#recall{left:50%;top:40%;transform:translateX(-50%);width:200px;text-align:center;font-size:13px}
+#flash{inset:0;background:radial-gradient(circle,transparent 40%,rgba(220,20,10,.65));opacity:0;transition:opacity .25s}
+#gasov{inset:0;background:radial-gradient(circle,rgba(40,200,60,.05),rgba(40,200,60,.4));opacity:0;transition:opacity .3s}
+#lavaov{inset:0;background:radial-gradient(circle,rgba(255,120,0,.1),rgba(255,80,0,.55));opacity:0;transition:opacity .2s}
+#fl{inset:0;overflow:hidden}
+#fl div{position:absolute;font-size:16px;text-shadow:1px 1px 0 #000,-1px -1px 0 #000;transform:translate(-50%,-50%);white-space:nowrap}
+#fade{position:fixed;inset:0;background:#000;z-index:30;opacity:0;pointer-events:none;transition:opacity .35s;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--gold2);text-align:center;line-height:1.5;white-space:pre-line}
+#fade.on{opacity:1;pointer-events:auto}
+#ver{right:8px;bottom:4px;font-size:10px;color:#fff6;pointer-events:none}
+/* sentuh */
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#touch>*{position:absolute;pointer-events:auto}
+#joy{left:22px;bottom:34px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.28)}
+#stick{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,230,170,.45);border:3px solid rgba(255,255,255,.5);pointer-events:none}
+.tb{border-radius:50%;background:rgba(40,28,14,.65);border:3px solid rgba(255,220,140,.7);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-family:inherit}
+.tb:active,.tb.dn{background:rgba(255,200,80,.5)}
+#t-act{right:26px;bottom:76px;width:92px;height:92px;font-size:36px}
+#t-jump{right:132px;bottom:28px;width:72px;height:72px;font-size:28px}
+#t-use{right:28px;bottom:182px;width:70px;height:70px;font-size:22px;color:var(--gold2)}
+/* modal */
+#modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:8px;touch-action:pan-y}
+.mbox{width:min(760px,100%);max-height:min(94vh,640px);background:var(--panel);border:4px solid var(--gold);box-shadow:0 0 0 3px #000,0 10px 40px #000;display:flex;flex-direction:column}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--panel2);border-bottom:3px solid var(--line);font-size:18px;color:var(--gold2)}
+.mhead .x{background:var(--red);color:#fff;border:2px solid #000;width:32px;height:32px;font-size:18px;cursor:pointer;font-family:inherit}
+.mtabs{display:flex;gap:4px;padding:6px 8px 0;flex-wrap:wrap;border-bottom:3px solid var(--line)}
+.mtab{background:#22160b;color:var(--mut);border:2px solid var(--line);border-bottom:0;padding:6px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+.mtab.on{background:var(--panel2);color:var(--gold2);border-color:var(--gold)}
+.mbody{padding:10px;overflow-y:auto;overflow-x:hidden;flex:1;-webkit-overflow-scrolling:touch;font-size:13px;line-height:1.35}
+.mbody h4{margin:10px 0 6px;color:var(--gold);font-size:14px}
+.row{display:flex;align-items:center;gap:8px;background:#22160b;border:2px solid #4a3218;padding:6px 8px;margin-bottom:5px}
+.row .ic{font-size:22px;width:30px;text-align:center;flex:none}
+.row .inf{flex:1;min-width:0}.row .inf b{display:block;font-size:13px}.row .inf span{font-size:11px;color:var(--mut);display:block}
+.row.eq{border-color:var(--grn)}.row.lock{opacity:.5}
+.btn{background:linear-gradient(#e8b84a,#b07818);color:#201000;border:2px solid #000;padding:6px 10px;font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.btn:active{transform:translateY(2px)}.btn.off{background:#5a4a38;color:#998;pointer-events:none}.btn.g{background:linear-gradient(#78d070,#3a8a3a);color:#001400}.btn.r{background:linear-gradient(#f06a5a,#b02a20);color:#fff}.btn.b{background:linear-gradient(#78c8ff,#3a78b8);color:#001020}
+.btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mut{color:var(--mut)}.gold{color:var(--gold2)}.red{color:#ff8a7a}.grn{color:#9aeaa0}
+.dbar{height:6px;background:#000;margin-top:3px;border:1px solid #000}.dbar i{display:block;height:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:5px}
+.cell{background:#22160b;border:2px solid #4a3218;padding:5px;text-align:center;font-size:11px}
+.cell.no{opacity:.35;filter:grayscale(1)}
+.sw{display:inline-block;width:16px;height:16px;border:2px solid #000;vertical-align:middle;margin-right:4px}
+.tag{display:inline-block;font-size:10px;padding:0 4px;border:1px solid currentColor;margin-left:4px}
+.big{font-size:16px}.center{text-align:center}
+#title{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 30%,#3a2412,#0a0603 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:14px;overflow-y:auto;touch-action:pan-y}
+#title h1{margin:0;font-size:clamp(34px,8vw,64px);color:var(--gold2);text-shadow:4px 4px 0 #6a3a10,0 0 30px #ff9a20;letter-spacing:3px;line-height:1}
+#title h1 small{display:block;font-size:.34em;letter-spacing:6px;color:#fff;text-shadow:2px 2px 0 #000;margin-top:6px}
+#title .cube{display:flex;gap:6px;font-size:32px}
+#title .how{max-width:560px;font-size:12px;color:var(--mut);line-height:1.6}
+#title .how b{color:var(--gold2)}
+#death{position:fixed;inset:0;z-index:25;background:rgba(80,0,0,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px}
+#death h2{font-size:34px;margin:0;color:#ffb0a0;text-shadow:3px 3px 0 #000}
+#msgbox{max-width:540px}
+.kbd{display:inline-block;border:2px solid #000;background:#5a4a38;color:#fff;padding:0 5px;font-size:11px}
+@media (max-width:760px),(max-height:520px){
+  #hud-tl{width:170px;font-size:11px;left:6px;top:6px}.bar{height:11px;margin-top:3px}.bar b{font-size:9px;line-height:11px}
+  #depth{font-size:12px}#money{font-size:12px}
+  .slot{width:40px;height:44px;font-size:18px}.ibtn{width:36px;height:36px;font-size:17px}
+  #toasts{top:56px}#toasts div{font-size:12px}
+  #prompt{bottom:118px}
+  #joy{width:110px;height:110px;left:14px;bottom:20px}
+  #t-act{right:16px;bottom:56px;width:80px;height:80px}#t-jump{right:108px;bottom:18px;width:62px;height:62px}#t-use{right:18px;bottom:152px;width:60px;height:60px}
+  .mbody{font-size:12px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hide">
+  <div id="hud-tl" class="px">
+    <div id="depth"></div>
+    <div class="bar" id="b-hp"><i></i><b></b></div>
+    <div class="bar" id="b-lamp"><i></i><b></b></div>
+    <div class="bar" id="b-bag"><i></i><b></b></div>
+    <div class="bar" id="b-xp" style="height:9px"><i></i><b style="font-size:8px;line-height:9px"></b></div>
+    <div id="money"></div>
+  </div>
+  <div id="hud-tr">
+    <div class="ibtn" id="bt-bag" title="Tas">🎒</div>
+    <div class="ibtn" id="bt-skill" title="Skill">⭐<span class="dot hide" id="dot-skill"></span></div>
+    <div class="ibtn" id="bt-menu" title="Menu">☰</div>
+  </div>
+  <div id="boss" class="px hide"><div id="boss-name"></div><div class="bar"><i></i></div></div>
+  <div id="guide" class="px hide"><span id="guide-arrow">➤</span><b id="guide-txt"></b></div>
+  <div id="feed" class="px"></div>
+  <div id="toasts" class="px"></div>
+  <div id="cross"></div>
+  <div id="target" class="px hide"><div id="target-name"></div><div class="bar"><i></i></div></div>
+  <div id="recall" class="px hide"><div>📜 Pulang…</div><div class="bar"><i style="background:#f0e0b0"></i></div></div>
+  <div id="prompt" class="px hide"></div>
+  <div id="hotbar"></div>
+  <div id="flash"></div><div id="gasov"></div><div id="lavaov"></div>
+  <div id="fl" class="px"></div>
+  <div id="ver" class="px"></div>
+</div>
+
+<div id="touch" class="hide">
+  <div id="joy"><div id="stick"></div></div>
+  <div class="tb" id="t-act">⛏️</div>
+  <div class="tb" id="t-jump">⬆</div>
+  <div class="tb hide" id="t-use">E</div>
+</div>
+
+<div id="modal" class="hide"><div class="mbox"><div class="mhead"><span id="m-title"></span><button class="x" id="m-close">✕</button></div><div class="mtabs" id="m-tabs"></div><div class="mbody" id="m-body"></div></div></div>
+
+<div id="death" class="hide">
+  <h2>KAMU PINGSAN!</h2>
+  <div id="death-txt" class="big" style="max-width:520px;line-height:1.6"></div>
+  <button class="btn" id="death-ok" style="font-size:16px;padding:10px 20px">Bangun di permukaan</button>
+</div>
+
+<div id="fade"></div>
+
+<div id="title">
+  <div class="cube">⛏️ 💎 💀</div>
+  <h1>TAMBANG GUA<small>KOLEKTOR BAWAH TANAH</small></h1>
+  <div class="how">
+    Turun ke gua tanpa dasar, tambang bijih, lawan tengkorak dan bos, lalu jual hasilnya di desa untuk menjadi <b>Kolektor Agung</b>.
+    Jika pingsan, <b>semua barang bawaan hilang</b> dan alat tambang serta senjata tinggal setengah durabilitasnya.
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="btn" id="go-continue" style="font-size:18px;padding:12px 26px">▶ MULAI</button>
+    <button class="btn b hide" id="go-new" style="font-size:13px;padding:12px 14px">Permainan baru</button>
+  </div>
+  <div class="how" id="how-keys">
+    <b>Komputer:</b> <span class="kbd">W A S D</span> jalan · <span class="kbd">Spasi</span> lompat · mouse arahkan · klik kiri tahan = tambang/serang · <span class="kbd">E</span> / klik kanan = bicara/buka · <span class="kbd">1-8</span> pilih alat · <span class="kbd">I</span> tas · <span class="kbd">K</span> skill · <span class="kbd">Esc</span> menu<br>
+    <b>Layar sentuh:</b> joystick kiri untuk jalan, geser layar kanan untuk melihat, tombol ⛏ untuk menambang/menyerang.
+  </div>
+  <div class="how" id="title-ver"></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
