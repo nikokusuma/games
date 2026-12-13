@@ -147,6 +147,8 @@ export class VoxelWorld {
 
   // Gerakkan entitas {x,y,z,vx,vy,vz,hw,h} dengan tabrakan. Mengisi onGround, hitX, hitZ, stepped.
   move(e, dt, step) {
+    if (!(Number.isFinite(e.x) && Number.isFinite(e.y) && Number.isFinite(e.z))) return;
+    if (!Number.isFinite(e.vx)) e.vx = 0; if (!Number.isFinite(e.vy)) e.vy = 0; if (!Number.isFinite(e.vz)) e.vz = 0;
     const dist = Math.max(Math.abs(e.vx), Math.abs(e.vy), Math.abs(e.vz)) * dt;
     const n = Math.max(1, Math.ceil(dist / 0.3));
     const h = dt / n;
@@ -169,7 +171,7 @@ export class VoxelWorld {
       let ny = e.y + e.vy * h;
       if (this.boxHits(e.x, ny, e.z, e.hw, e.h)) {
         if (e.vy < 0) { e.y = Math.floor(ny) + 1; grounded = true; }
-        else { e.y = Math.ceil(ny + e.h) - e.h - 0.001; }
+        else { e.y = Math.floor(ny + e.h - 1e-6) - e.h - 0.001; }
         e.vy = 0;
       } else e.y = ny;
     }

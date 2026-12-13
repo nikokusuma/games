@@ -119,6 +119,7 @@ export class UI {
       case 'reset': g.resetGame(); return;
       case 'prestige': g.doPrestige(); return;
       case 'toscroll': { this.close(); g.useScroll(); return; }
+      case 'unstick': { this.close(); g.unstick(true); return; }
     }
     this.render();
   }
@@ -366,6 +367,7 @@ export class UI {
         <button class="btn g" style="font-size:15px;padding:10px 24px" data-a="resume">▶ Lanjutkan</button>
         <button class="btn" data-a="savenow">💾 Simpan sekarang</button>
         <button class="btn b" data-a="toscroll">📜 Pulang dengan gulungan (${S.cons.scroll})</button>
+        <button class="btn" data-a="unstick">🆘 Tersangkut? Pindah ke tempat aman</button>
         <div class="mut" style="max-width:420px;line-height:1.6">Permainan tersimpan otomatis di perangkat ini. Rekor: tingkat ${S.maxLevel}.</div></div>` };
     }
     if (this.tab === 1) {

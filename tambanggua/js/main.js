@@ -354,7 +354,7 @@ class Game {
   }
   pressSlotDirect(i) { this.slot = i; this.mine = null; this.setHeld(); this.refreshHud(true); }
   updateJoy(t) {
-    const r = $('joy').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const r = $('joy').getBoundingClientRect(); if (r.width < 10) return; const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     let dx = t.clientX - cx, dy = t.clientY - cy; const m = Math.hypot(dx, dy), R = r.width * 0.4;
     if (m > R) { dx = dx / m * R; dy = dy / m * R; }
     this.joy.x = dx / R; this.joy.y = dy / R;
@@ -630,7 +630,7 @@ class Game {
     const P = this.player, k = this.keys, w = this.world;
     let f = 0, s = 0;
     if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyA || k.ArrowLeft) s -= 1; if (k.KeyD || k.ArrowRight) s += 1;
-    f += -this.joy.y; s += this.joy.x;
+    if (Number.isFinite(this.joy.x) && Number.isFinite(this.joy.y)) { f += -this.joy.y; s += this.joy.x; }
     const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
     const sp = (this.inCave ? 4.7 : 5.6) * (this.recall > 0 ? 0.0 : 1);
     const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
@@ -648,12 +648,47 @@ class Game {
     // jatuh
     if (!P.onGround) { this.wasAir = true; this.fallPeak = Math.max(this.fallPeak, P.y); }
     else { if (this.wasAir && this.inCave) { const d = this.fallPeak - P.y; if (d > 4.3) this.hurtPlayer((d - 3.5) * 7, P.x, P.z, { pure: true, dot: false, kb: 0 }); } this.wasAir = false; this.fallPeak = P.y; }
-    if (P.y < -8) { P.x = 32.5; P.y = 8; P.z = 15.5; P.vy = 0; }
+    if (this.playerBad()) this.unstick(false);
     // gulungan
     if (this.recall > 0) {
       this.recall -= dt; const bar = $('recall'); bar.classList.remove('hide'); bar.querySelector('i').style.width = (1 - this.recall / 3) * 100 + '%';
       if (this.recall <= 0) { this.recall = 0; bar.classList.add('hide'); this.S.cons.scroll--; this.exitToSurface('scroll'); }
     } else $('recall').classList.add('hide');
+  }
+
+  // Pengaman: jika pemain tertanam di blok / keluar peta / koordinat rusak, pindahkan ke tempat aman.
+  playerBad() {
+    const P = this.player, w = this.world;
+    if (!(Number.isFinite(P.x) && Number.isFinite(P.y) && Number.isFinite(P.z))) return true;
+    if (P.x < 0.25 || P.z < 0.25 || P.x > w.sx - 0.25 || P.z > w.sz - 0.25 || P.y < -2 || P.y > w.sy + 2) return true;
+    return w.boxHits(P.x, P.y, P.z, P.hw, P.h);
+  }
+  unstick(manual) {
+    const P = this.player, w = this.world;
+    const free = (x, y, z) => !w.boxHits(x, y, z, P.hw, P.h) && w.isSolid(Math.floor(x), Math.floor(y - 0.5), Math.floor(z)) && !w.inLava(x, y, z, P.hw, P.h);
+    let found = null;
+    if (Number.isFinite(P.x) && Number.isFinite(P.y) && Number.isFinite(P.z)) {
+      const cx = Math.floor(P.x), cy = Math.floor(P.y), cz = Math.floor(P.z);
+      let bd = 1e9;
+      for (let r = 1; r <= 8 && !found; r++) {
+        for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== r) continue;
+          const x = cx + dx + 0.5, y = cy + dy, z = cz + dz + 0.5;
+          if (x < 1 || z < 1 || x > w.sx - 1 || z > w.sz - 1 || y < 1 || y > w.sy - 3) continue;
+          if (!free(x, y, z)) continue;
+          const d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; found = { x, y, z }; }
+        }
+      }
+    }
+    if (!found) {
+      if (this.inCave && this.info) found = { x: this.info.spawnUp.x, y: this.info.spawnUp.y, z: this.info.spawnUp.z };
+      else found = { x: this.surf.info.caveSpawn.x, y: this.surf.info.caveSpawn.y, z: this.surf.info.caveSpawn.z };
+    }
+    Object.assign(P, { x: found.x, y: found.y, z: found.z, vx: 0, vy: 0, vz: 0, onGround: false });
+    this.fallPeak = P.y; this.wasAir = false; this.camOff = 0;
+    if (this.petObj) { Object.assign(this.petObj, { x: P.x, y: P.y + 0.5, z: P.z, vx: 0, vy: 0, vz: 0 }); }
+    if (this.cartObj) { this.cartObj.x = P.x; this.cartObj.y = P.y; this.cartObj.z = P.z; }
+    this.toast(manual ? 'Kamu dipindahkan ke tempat aman.' : 'Kamu tersangkut, dipindahkan ke tempat aman.', manual ? '' : 'bad');
   }
 
   updateTargeting() {
