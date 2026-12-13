@@ -1,5 +1,5 @@
 // Data statis game Tambang Gua: tema, barang, alat, harga, misi, pencapaian.
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const VERSION_DATE = '13 Desember 2026';
 
 /* ---------- utilitas ---------- */
