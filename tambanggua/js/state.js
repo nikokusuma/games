@@ -5,7 +5,11 @@ import {
   MOB_STATS, MONSTER_LABEL, fmt,
 } from './data.js';
 
-const KEY = 'tambanggua_save_v1';
+export const GUEST_KEY = 'tambanggua_save_v1';
+let KEY = GUEST_KEY, lastJson = '';
+export const userKey = (u) => 'tambanggua_save_u_' + u;
+export function setSaveKey(k) { KEY = k || GUEST_KEY; }
+export function getSaveKey() { return KEY; }
 
 export function newState() {
   return {
@@ -23,20 +27,28 @@ export function newState() {
     settings: { sound: true, arrow: true, sens: 1, tapMine: false }, created: Date.now(), hp: 0,
   };
 }
-export function loadState() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return newState();
-    const o = JSON.parse(raw), n = newState();
-    for (const k of Object.keys(n)) if (o[k] !== undefined) n[k] = o[k];
-    n.stats = Object.assign(newState().stats, o.stats || {});
-    n.settings = Object.assign(newState().settings, o.settings || {});
-    n.cons = Object.assign(newState().cons, o.cons || {});
-    return n;
-  } catch (e) { return newState(); }
+/* Rapikan objek simpanan (dari penyimpanan lokal, impor, atau akun) agar semua kolom ada. */
+export function normalize(o) {
+  const n = newState();
+  if (!o || typeof o !== 'object') return n;
+  for (const k of Object.keys(n)) if (o[k] !== undefined && o[k] !== null) n[k] = o[k];
+  n.stats = Object.assign(newState().stats, o.stats || {});
+  n.settings = Object.assign(newState().settings, o.settings || {});
+  n.cons = Object.assign(newState().cons, o.cons || {});
+  return n;
 }
-export function saveState(S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } }
-export function resetAll() { try { localStorage.removeItem(KEY); } catch (e) {} }
+export function readRaw(key) {
+  try { const raw = localStorage.getItem(key); return raw ? normalize(JSON.parse(raw)) : null; } catch (e) { return null; }
+}
+export function loadState() { return readRaw(KEY) || newState(); }
+export function saveState(S) {
+  lastJson = JSON.stringify(S);   // dipakai juga untuk sinkronisasi akun
+  try { localStorage.setItem(KEY, lastJson); return true; } catch (e) { return false; }
+}
+export const lastSaved = () => lastJson;
+export function resetAll() { try { localStorage.removeItem(KEY); } catch (e) {} lastJson = ''; }
+export const hasProgress = (S) => S.maxLevel > 0 || S.money > 0 || S.stats.blocks > 0;
+export function summary(S) { return { tingkat: S.maxLevel || 0, uang: S.money || 0, bintang: S.stars || 0, level: S.lvl || 1 }; }
 export function exportSave(S) { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
 export function importSave(txt) { try { const o = JSON.parse(decodeURIComponent(escape(atob(txt.trim())))); if (o && o.v) return o; } catch (e) {} return null; }
 
