@@ -211,10 +211,9 @@ pg=()=>{const t=+(S.set.top??15),b=+(S.set.bot??15),k=krt(),z=KRT[k],h=330-t-b-1
  kf=`body #rapor .pg.zh{font-family:"Times New Roman",${fzc()?zhq(fzc())+",":""}${ZHK.map(zhq).join(",")},serif}`;
  $("#pg").textContent=(k=="a4"?`@page{size:210mm 297mm;margin:0}#rapor .pg{height:${h}mm}@media print{body #rapor .pg{width:215mm;zoom:.895;margin:0 auto;padding:${t}mm 15mm ${b}mm;height:329mm}}`
   :`@page{size:${z[1]}mm ${z[2]}mm;margin:${S.set.top??15}mm 0 ${S.set.bot??15}mm}#rapor .pg{height:${h}mm}`)+kf};
-const krtTip=()=>({f4:'Pilih kertas F4 di dialog cetak, skala 100%, dan matikan "Header dan footer". Printer tidak punya F4? Ganti pilihan Kertas di samping (Folio, Legal, atau A4).',
- folio:'Pilih kertas Folio (8,5 × 13 inci) di dialog cetak, skala 100%, dan matikan "Header dan footer".',
- legal:'Pilih kertas Legal di dialog cetak, skala 100%, dan matikan "Header dan footer". Halaman F4 tercetak di bagian atas, sisa bawah kosong.',
- a4:'Pilih kertas A4 di dialog cetak, skala Default/100%, dan matikan "Header dan footer". Isi diperkecil otomatis (sekitar 90%) agar tetap utuh.'})[krt()],
+const krtTip=()=>{const k=krt(),n={f4:"F4",folio:"Folio (8,5 × 13 inci)",legal:"Legal",a4:"A4"}[k],t=' Skala 100% (Default) dan matikan "Header dan footer".';
+ if(/Firefox\//.test(navigator.userAgent))return"Firefox tidak mengikuti ukuran kertas dari aplikasi: pilih kertas "+n+" sendiri di dialog cetak, atau pakai Chrome/Edge."+t;
+ return"Ukuran halaman otomatis "+n+(k=="a4"?" (isi diperkecil agar muat)":"")+"; Chrome/Edge biasanya langsung memakainya."+t+(k=="f4"?" Printer tidak punya F4? Ganti pilihan Kertas di samping.":k=="legal"?" Halaman F4 tercetak di bagian atas.":"")},
 krtSel=()=>`<label>Kertas <select onchange="krtSet(this.value)">${opt(Object.entries(KRT).map(([k,v])=>[k,v[0]]),krt())}</select></label>`;
 function krtSet(v){if(!KRT[v])return;ss("rk_kertas",v);pg();const h=$("#krh");if(h)h.textContent=krtTip()}
 function fzAda(n){try{const c=document.createElement("canvas");c.width=200;c.height=40;const x=c.getContext("2d",{willReadFrequently:true}),t="楷书永汉语學報告",
