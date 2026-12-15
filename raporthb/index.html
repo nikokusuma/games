@@ -222,20 +222,23 @@ function sab(){if(!confirm("Urutkan ulang nomor absen kelas ini berdasarkan abja
 function mve(i,d){const a=S.ekskul,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];const b=BT();a.forEach((m,x)=>b.update(C("ekskul").doc(m.id),{urut:x+1}));W(b.commit())}
 // === Kertas cetak dan font hanzi (disimpan per komputer di localStorage) ===
 const KRT={f4:["F4 (215 × 330 mm)",215,330],folio:["Folio 8,5 × 13 inci",215.9,330.2],legal:["Legal 8,5 × 14 inci",215.9,355.6],a4:["A4 (diperkecil, muat utuh)",210,297]},
-krt=()=>KRT[ls("rk_kertas")]?ls("rk_kertas"):"f4",hrf=()=>ls("rk_huruf")=="tnr"?"tnr":"noto",
+krt=()=>KRT[ls("rk_kertas")]?ls("rk_kertas"):"f4",hrf=()=>ls("rk_huruf")=="tnr"?"tnr":"noto",uk=()=>{const v=+ls("rk_ukfont");return v==-1||v==-2?v:0},
+UKF=[["0","Normal (12 / 11 / 10 pt)"],["-1","Kecil (11 / 10 / 9 pt)"],["-2","Lebih kecil (10 / 9 / 8 pt)"]],
 ZHK=["KaiTi","Kaiti SC","楷体","STKaiti","BiauKai","AR PL UKai CN","KaiTi_GB2312","楷体_GB2312","华文楷体","Kaiti TC","DFKai-SB","標楷體","AR PL UKai TW","FZKai-Z03","FZKaiTi","方正楷体"],
 ZHX=["SimSun","NSimSun","FangSong","FangSong_GB2312","SimHei","Microsoft YaHei","PMingLiU","MingLiU","STSong","STFangsong","Noto Serif CJK SC","Noto Sans CJK SC"],
 zhq=n=>'"'+String(n).replace(/[\\"<>{};]/g,"").trim()+'"',fzc=()=>String(ls("rk_fontzh")||"").replace(/[\\"<>{};]/g,"").trim(),
 pg=()=>{const t=+(S.set.top??15),b=+(S.set.bot??15),k=krt(),z=KRT[k],h=330-t-b-1,
  hn=hrf()=="noto",hb=hn?'"RaporNoto","Noto Serif"':'"RaporSerif","Times New Roman"',
+ ud=uk(),uf=ud?`body #rapor .pg{font-size:${12+ud}pt}body #rapor .rp th,body #rapor .rp td{font-size:${11+ud}pt}body #rapor .ft{font-size:${10+ud}pt}body #rapor .hzs{font-size:${14+ud}pt}body #rapor .pg.zh small{font-size:${8.5+ud/2}pt}`:"",
  kf=`body #rapor .pg{font-family:${hb},serif}body #rapor .pg.zh{font-family:${hb},${fzc()?zhq(fzc())+",":""}${ZHK.map(zhq).join(",")},serif}`;
  $("#pg").textContent=(k=="a4"?`@page{size:210mm 297mm;margin:0}#rapor .pg{height:${h}mm}@media print{body #rapor .pg{width:215mm;zoom:.895;margin:0 auto;padding:${t}mm 15mm ${b}mm;height:329mm}}`
-  :`@page{size:${z[1]}mm ${z[2]}mm;margin:${S.set.top??15}mm 0 ${S.set.bot??15}mm}#rapor .pg{height:${h}mm}`)+kf};
+  :`@page{size:${z[1]}mm ${z[2]}mm;margin:${S.set.top??15}mm 0 ${S.set.bot??15}mm}#rapor .pg{height:${h}mm}`)+kf+uf};
 const krtTip=()=>{const k=krt(),n={f4:"F4",folio:"Folio (8,5 × 13 inci)",legal:"Legal",a4:"A4"}[k],t=' Skala 100% (Default) dan matikan "Header dan footer".';
  if(/Firefox\//.test(navigator.userAgent))return"Firefox tidak mengikuti ukuran kertas dari aplikasi: pilih kertas "+n+" sendiri di dialog cetak, atau pakai Chrome/Edge."+t;
  return"Ukuran halaman otomatis "+n+(k=="a4"?" (isi diperkecil agar muat)":"")+"; Chrome/Edge biasanya langsung memakainya."+t+(k=="f4"?" Printer tidak punya F4? Ganti pilihan Kertas di samping.":k=="legal"?" Halaman F4 tercetak di bagian atas.":"")},
-krtSel=()=>`<label>Kertas <select onchange="krtSet(this.value)">${opt(Object.entries(KRT).map(([k,v])=>[k,v[0]]),krt())}</select></label> <label>Huruf <select onchange="hrfSet(this.value)">${opt([["noto","Noto Serif (seperti tablet)"],["tnr","Times New Roman"]],hrf())}</select></label>`;
+krtSel=()=>`<label>Kertas <select onchange="krtSet(this.value)">${opt(Object.entries(KRT).map(([k,v])=>[k,v[0]]),krt())}</select></label> <label>Huruf <select onchange="hrfSet(this.value)">${opt([["noto","Noto Serif (seperti tablet)"],["tnr","Times New Roman"]],hrf())}</select></label> <label>Ukuran <select onchange="ukSet(this.value)">${opt(UKF,String(uk()))}</select></label>`;
 try{["","bold ","italic ","italic bold "].forEach(w=>{document.fonts.load(w+"12pt RaporSerif");document.fonts.load(w+"12pt RaporNoto")});document.fonts.addEventListener("loadingdone",()=>{if(typeof S!="undefined"&&(S.v=="cetak"||S.v=="cetakb"))R()})}catch(e){}
+function ukSet(v){ss("rk_ukfont",String(+v==-1||+v==-2?+v:0));pg();R()}
 function hrfSet(v){ss("rk_huruf",v=="tnr"?"tnr":"noto");pg();R()}
 function krtSet(v){if(!KRT[v])return;ss("rk_kertas",v);pg();const h=$("#krh");if(h)h.textContent=krtTip()}
 function fzAda(n){try{const c=document.createElement("canvas");c.width=200;c.height=40;const x=c.getContext("2d",{willReadFrequently:true}),t="楷书永汉语學報告",
