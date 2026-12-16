@@ -1,6 +1,6 @@
 # 🤖 Crush Bot — Arena Robot Tarung
 
-**Versi 1.0.0** · 16 Desember 2026
+**Versi 1.1.0** · 16 Desember 2026
 
 Game 3D adu robot mini untuk siswa SD. Rakit robot sendiri dari part (bodi, senjata, motor, ban, baterai), lalu adu di arena kubah. Di arena, tabrak, dorong, dan serang lawan sampai ketahanannya habis (**CRUSH!**) atau sampai lawan terdorong keluar lewat celah dinding (**RING OUT!**). Sebelum setiap laga ada **Pit Stop**: 3 soal sesuai kelas (1–6) yang memberi bonus.
 
@@ -29,8 +29,24 @@ Ada dua cara mengendalikan robot (Pengaturan): **Arah** (bawaan, mudah: robot be
 
 - **Turnamen**: 6 piala × 4 laga (24 lawan, masing-masing dengan gaya bertarung sendiri), bos di setiap akhir piala, dan Profesor Gear dengan robot raksasa Raja Baja di final. Bintang tiap laga: menang, menang 2-0, dan 3 soal Pit Stop benar. Juara piala mendapat hadiah koin dan membuka part baru di toko.
 - **Arena**: 6 kubah dengan celah ring out, genangan oli (licin), lantai putar, dan dinding berpaku.
-- **Garasi & Toko**: 5 bodi, 6 senjata, 6 motor, 5 ban, 4 baterai, ditambah 12 warna cat utama dan 12 warna aksen. Toko memperlihatkan robotmu dengan part baru dan perubahan statistiknya sebelum dibeli.
-  - Senjata: Pendorong (dorongan piston), Baji (melempar lawan), Capit (mencengkeram dan menyeret), Gergaji (melukai saat menyentuh), Palu (hantaman, lawan pusing), Bor (menembus pertahanan).
+- **Garasi & Toko**: 21 bodi, 10 senjata, 6 motor, 5 ban, 4 baterai, ditambah 12 warna cat utama dan 12 warna aksen. Toko memperlihatkan robotmu dengan part baru dan perubahan statistiknya sebelum dibeli.
+  - Bodi per seri:
+    - **Klasik**: Kumbang, Sriti, Petir, Banteng, Kura.
+    - **Mobil**: Jip, Pikap, Sedan Sport, Formula.
+    - **Mesin Berat**: Buldoser, Ekskavator, Lokomotif, Truk Tambang.
+    - **Elemen Alam**: Api, Es, Angin, Batu.
+    - **Pesawat & Kapal**: Hovercraft, Kapal Selam, Jet, Roket.
+  - Senjata:
+    - Pendorong: dorongan piston.
+    - Baji: melempar lawan.
+    - Capit: mencengkeram dan menyeret.
+    - Gergaji: melukai saat menyentuh.
+    - Palu: hantaman yang membuat lawan pusing.
+    - Bor: menembus pertahanan.
+    - Tombak: jangkauan terpanjang.
+    - Gada Rantai: ayunan lebar ke depan, kiri, dan kanan.
+    - Pisau Samping: menggores lawan di samping; Serang membuat robot berputar seperti gasing.
+    - Meriam: menembakkan bola baja dari jauh; Jurus menembakkan 3 peluru.
 - **Kuis**: Pit Stop sebelum laga (benar = bonus penuh, salah = setengah: Serangan +20%, Pertahanan +20%, Jurus penuh) dan **Kristal Kuis** 💎 yang muncul di arena saat turnamen atau latihan (perbaikan robot). Soal memakai bank soal Defense Earth (semua mapel SD, kelas 1–6). Soal makin sulit seiring laga, dan soal yang sudah keluar tidak diulang.
 - **Latihan**: tanding bebas melawan lawan yang sudah ditemui, di arena yang sudah terbuka.
 - **Duel Online**: 1 lawan 1 secara langsung dengan kode ruang 5 huruf (WebRTC/PeerJS, perlu internet). Tuan rumah memilih arena. Masing-masing menjawab 3 soal Pit Stop (20 detik per soal) sesuai kelasnya. Komputer tuan rumah menjalankan fisika. Tamu melihat arena dari sisinya sendiri.
@@ -44,7 +60,7 @@ crushbot/
 ├── config.js           # alamat + kunci publik Supabase (kosongkan = akun mati)
 ├── akun-setup.sql      # fungsi & tabel akun (cb_*), sudah dipasang di Supabase
 ├── lib/                # Three.js r160 (+ GLTFLoader, SkeletonUtils), PeerJS 1.5.4
-├── model/              # model 3D ber-rig: bodi_*.glb (5) dan senjata_*.glb (6)
+├── model/              # model 3D ber-rig: bodi_*.glb (21) dan senjata_*.glb (10)
 ├── kode-model/         # kode Python pembuat model (halus.py v2.0) + alat cek
 └── js/
     ├── main.js         # alur layar: judul, garasi, toko, turnamen, pit stop, latihan, duel, hasil
@@ -66,11 +82,22 @@ crushbot/
 
 Semua model dibuat dengan kode (`kode-model/crushbot_model.py`, toolkit `halus.py` v2.0) dan lengkap dengan rangka tulang serta animasi:
 
-- **Bodi** (Kumbang, Banteng, Sriti, Kura, Petir). Tulang: `akar`, `badan`, `soket_senjata`, `antena` (Kumbang, Kura), `roda_depan_kanan/kiri`, `roda_belakang_kanan/kiri`. Klip: Diam, Maju, Mundur, Belok_Kiri, Belok_Kanan, Kena, Menang.
-- **Senjata** (Pendorong, Baji, Gergaji, Palu, Capit, Bor) menempel di tulang `soket_senjata`. Klip: Diam, Serang.
+- **Bodi** (21). Tulang dasar: `akar`, `badan`, `soket_senjata`, `roda_depan_kanan/kiri`, dan `roda_belakang_kanan/kiri`. Ada juga tulang tambahan yang ikut beranimasi:
+  - `antena` (Kumbang, Kura, Jip)
+  - `kabin`, `lengan_atas`, `lengan_bawah` (Ekskavator)
+  - `bak` (Truk Tambang)
+  - `api_*` (Api)
+  - `turbin` (Angin)
+  - `periskop`, `baling` (Kapal Selam)
+  - `kipas` (Hovercraft)
+  - `cerobong`, titik asap (Lokomotif, Buldoser)
+
+  Klip: Diam, Maju, Mundur, Belok_Kiri, Belok_Kanan, Kena, Menang.
+- **Senjata** (10) menempel di tulang `soket_senjata`. Klip: Diam, Serang.
 - Warna cat, aksen, pelek (sesuai ban), dan lampu (sesuai motor) diganti langsung di game.
 - Membuat ulang: `cd kode-model && python3 crushbot_model.py ../model` (butuh trimesh, numpy, scipy, scikit-image, fast-simplification). Cek: `node v.js ../model/bodi_kumbang.glb`.
 
 ## Catatan versi
 
+- **1.1.0** (16 Des 2026): 16 bodi baru dalam 4 seri baru (Mobil, Mesin Berat, Elemen Alam, Pesawat & Kapal) dan 4 senjata baru (Tombak, Gada Rantai, Pisau Samping, Meriam dengan peluru). Garasi dan toko kini dikelompokkan per seri. Lawan turnamen memakai part baru. Semua desain asli.
 - **1.0.0** (16 Des 2026): rilis pertama. Ada turnamen 24 laga, 6 arena, 26 part, Pit Stop dan Kristal Kuis, latihan, duel online, akun cloud, kontrol keyboard dan sentuh, serta tampilan HP tegak dan mendatar.

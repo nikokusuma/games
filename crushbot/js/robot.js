@@ -6,7 +6,7 @@ import { PART } from './data.js';
 
 const loader = new GLTFLoader();
 const cache = {};
-const VER_MODEL = '1.0.0';
+const VER_MODEL = '1.1.0';
 export function muatModel(nama, onProgres) {
   if (!cache[nama]) {
     cache[nama] = new Promise((ok, gagal) => loader.load(`model/${nama}.glb?v=${VER_MODEL}`, ok,
@@ -78,9 +78,9 @@ export class Robot3D {
     const ks = {}; gSenjata.animations.forEach((c) => { ks[c.name] = c; });
     this.mixBodi = new THREE.AnimationMixer(this.bodi);
     this.mixSenjata = new THREE.AnimationMixer(this.senjata);
-    const izinBadan = ['badan', 'antena'];
-    this.aDiam = this.mixBodi.clipAction(saring(kb.Diam, izinBadan)); this.aDiam.play();
-    this.aKena = this.mixBodi.clipAction(saring(kb.Kena, izinBadan));
+    const buangRoda = [['akar'], ...RODA.map((n) => [n])];          // roda & akar dikendalikan kode (fisika)
+    this.aDiam = this.mixBodi.clipAction(saring(kb.Diam, null, buangRoda)); this.aDiam.play();
+    this.aKena = this.mixBodi.clipAction(saring(kb.Kena, null, buangRoda));
     this.aKena.setLoop(THREE.LoopOnce, 1); this.aKena.clampWhenFinished = false;
     this.aMenang = this.mixBodi.clipAction(kb.Menang);
     this.aMenang.setLoop(THREE.LoopRepeat, Infinity);

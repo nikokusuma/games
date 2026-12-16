@@ -12,8 +12,12 @@ const R_BOT = .46;
 const S_ROBOT = 1.55;   // robot di arena dibuat lebih besar dari ukuran model aslinya
 const WAKTU_RONDE = 60;
 const MENANG_RONDE = 2;
-const JENDELA = { pendorong: [.05, .25], baji: [.06, .3], capit: [.12, .35], gergaji: [0, .25], palu: [.25, .38], bor: [.1, .3] };
-const SUARA_SENJATA = { pendorong: 'piston', baji: 'baji', capit: 'capit', gergaji: 'gergaji', palu: 'palu', bor: 'bor' };
+const JENDELA = { pendorong: [.05, .25], baji: [.06, .3], capit: [.12, .35], gergaji: [0, .25], palu: [.25, .38], bor: [.1, .3],
+  tombak: [.05, .2], rantai: [.12, .42], pisau: [0, .55], meriam: [.04, .05] };
+const SUARA_SENJATA = { pendorong: 'piston', baji: 'baji', capit: 'capit', gergaji: 'gergaji', palu: 'palu', bor: 'bor', tombak: 'tombak', rantai: 'rantai', pisau: 'pisau', meriam: 'meriam' };
+const SUDUT_KENA = { tombak: .45, rantai: 1.75, pisau: Math.PI };   // setengah sudut sasaran (radian); bawaan .7
+const NAMA_JURUS = { pendorong: 'Dorongan Badai!', baji: 'Baji Langit!', capit: 'Capit Raksasa!', gergaji: 'Badai Gergaji!', palu: 'Palu Gempa!', bor: 'Bor Kilat!',
+  tombak: 'Tombak Kilat!', rantai: 'Badai Gada!', pisau: 'Topan Pisau!', meriam: 'Hujan Peluru!' };
 const kl = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = (id) => document.getElementById(id);
 
@@ -29,7 +33,7 @@ class Bot {
     Object.assign(this, {
       x, z, a, vx: 0, vz: 0, w: 0, y: 0, hp: this.hpMaks, turbo: this.st.turbo, turboJeda: 0, turboAktif: false,
       status: 'main', stun: 0, lempar: 0, lemparMaks: 1, cd: .5, aksi: null, pegang: null, dipegang: null, pegangT: 0, pegangJurus: false,
-      jatuhT: 0, dash: 0, lindung: 0, gergajiCepat: 0, kenaTabrak: 0, dindingJeda: 0, pakuJeda: 0, macet: 0, maju: 0, asapT: 0,
+      jatuhT: 0, dash: 0, lindung: 0, gergajiCepat: 0, kenaTabrak: 0, dindingJeda: 0, pakuJeda: 0, macet: 0, maju: 0, asapT: 0, putarT: 0, putarArah: 1,
     });
   }
   get fx() { return Math.sin(this.a); }
@@ -51,8 +55,8 @@ function jarakMuat(R, elevasi, vfov, asp) {
 
 /* ---------------------------------------------------------------- AI */
 class OtakAI {
-  constructor(bot, lawan, kemampuan, gaya) {
-    this.b = bot; this.o = lawan; this.k = kemampuan; this.gaya = gaya;
+  constructor(bot, lawan, kemampuan, gaya, arena) {
+    this.b = bot; this.o = lawan; this.k = kemampuan; this.gaya = gaya; this.p = arena;
     this.t = 0; this.out = { ix: 0, iz: 0, turbo: false, serangN: 0, jurusN: 0 };
     this.galat = 0; this.tunda = 0; this.mundurT = 0;
   }
@@ -84,21 +88,28 @@ class OtakAI {
         if (jarak > 1.25 && A.celah.length) { tx = o.x + ux * .9; tz = o.z + uz * .9; } else { tx = gx; tz = gz; }
         if (ro > R - 2 && jarak < 1.3) turbo = true;
       } else if (this.gaya === 'bertahan' && jarak > 2.6) { tx = o.x * .35; tz = o.z * .35; }
-      if (jarak > 2.3 && Math.abs(sudutKeLawan) < .4 && Math.random() < k * .5) turbo = true;
+      if (jarak > 2.3 && Math.abs(sudutKeLawan) < .4 && Math.random() < k * .5 && b.st.senjata !== 'meriam') turbo = true;
+      if (b.st.senjata === 'meriam') {                // penembak: jaga jarak lalu membidik
+        if (jarak < 2.4) {                            // menjauh, tetapi condong ke tengah arena (jangan ke celah)
+          let ux = b.x - o.x, uz = b.z - o.z; const ul = Math.hypot(ux, uz) || 1;
+          tx = (b.x + ux / ul * 2) * .45; tz = (b.z + uz / ul * 2) * .45;
+        }
+        else { tx = o.x; tz = o.z; this.pelan = jarak < 6 ? .3 : 1; }
+      } else this.pelan = 1;
     }
     let ax = tx - b.x, az = tz - b.z; const L = Math.hypot(ax, az) || 1;
-    let ang = Math.atan2(ax, az) + this.galat;
-    out.ix = Math.sin(ang) * Math.min(1, L * 1.2 + .3); out.iz = Math.cos(ang) * Math.min(1, L * 1.2 + .3);
+    let ang = Math.atan2(ax, az) + this.galat * (b.st.senjata === 'meriam' ? .35 : 1);
+    const besar = Math.min(1, L * 1.2 + .3) * (bahaya ? 1 : (this.pelan || 1));
+    out.ix = Math.sin(ang) * besar; out.iz = Math.cos(ang) * besar;
     out.turbo = turbo && b.turbo > .2;
     // macet (menekan dinding) -> mundur sebentar
     if (b.maju < .2 && Math.hypot(out.ix, out.iz) > .7 && rb > R - .9) { b.macet += this.t; if (b.macet > 1.2) { this.mundurT = .8; b.macet = 0; } } else b.macet = 0;
     // serang & jurus
-    const jangkau = b.jangkau + b.r + o.r + .25;
-    if (o.status === 'main' && jarak < jangkau && Math.abs(sudutKeLawan) < .55 && b.cd <= 0) {
+    if (o.status === 'main' && b.cd <= 0 && this.p.dalamJangkau(b, o, false, .15 + (1 - k) * .1)) {
       if (this.tunda <= 0) { if (Math.random() < .35 + .65 * k) this.tunda = (1 - k) * .7 + Math.random() * .3; }
       else { this.tunda -= this.t + .01; if (this.tunda <= 0) out.serangN++; }
     }
-    if (b.meter >= 100 && o.status === 'main' && jarak < jangkau + 1.2 && Math.abs(sudutKeLawan) < .35 && Math.random() < .35 + .5 * k) out.jurusN++;
+    if (b.meter >= 100 && o.status === 'main' && this.p.dalamJangkau(b, o, true, 1.0) && Math.random() < .35 + .5 * k) out.jurusN++;
     return out;
   }
 }
@@ -140,7 +151,11 @@ export class Pertarungan {
     // kristal kuis
     this.kristalMesh = new THREE.Mesh(new THREE.OctahedronGeometry(.28), new THREE.MeshStandardMaterial({ color: 0x7ff6ff, emissive: 0x2fb8ff, emissiveIntensity: .9, roughness: .15, metalness: .2 }));
     this.kristalMesh.visible = false; this.scene.add(this.kristalMesh);
-    if (this.mode === 'ai') this.otak = new OtakAI(this.bots[1], this.bots[0], this.o.ai.kemampuan, this.o.ai.gaya);
+    if (this.mode === 'ai') this.otak = new OtakAI(this.bots[1], this.bots[0], this.o.ai.kemampuan, this.o.ai.gaya, this);
+    // peluru meriam
+    this.peluru = []; this.peluruTampil = [];
+    const geoP = new THREE.SphereGeometry(.13, 14, 10), matP = new THREE.MeshStandardMaterial({ color: 0x2a2d33, metalness: .8, roughness: .3, emissive: 0xff6a10, emissiveIntensity: .35 });
+    this.mPeluru = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(geoP, matP); m.visible = false; m.castShadow = true; this.scene.add(m); return m; });
     this.masukan = [{ ix: 0, iz: 0, serangN: 0, jurusN: 0 }, { ix: 0, iz: 0, serangN: 0, jurusN: 0 }];
     this.hudAwal();
   }
@@ -152,7 +167,7 @@ export class Pertarungan {
     a.lastS = this.masukan[0].serangN; a.lastJ = this.masukan[0].jurusN;
     b.lastS = this.masukan[1].serangN; b.lastJ = this.masukan[1].jurusN;
     this.bots.forEach((x) => { x.r3d.menang(false); x.r3d.miring.rotation.set(0, 0, 0); x.r3d.miring.position.set(0, 0, 0); x.r3d.root.visible = true; });
-    this.fase = 'hitung'; this.faseT = 0; this.waktu = WAKTU_RONDE; this.kristal = null; this.kristalT = 12 + Math.random() * 6;
+    this.fase = 'hitung'; this.faseT = 0; this.waktu = WAKTU_RONDE; this.kristal = null; this.kristalT = 12 + Math.random() * 6; this.peluru = []; this.peluruTampil = [];
     this.hitungTerakhir = 4; this.hasilRonde = null;
     this.pesan('Ronde ' + this.ronde, '');
     this.hudRonde();
@@ -190,6 +205,7 @@ export class Pertarungan {
     b.cd = b.st.jeda * (jurus ? .4 : 1);
     b.aksi = { jenis, t: 0, w0, w1: jurus ? Math.max(w1, .6) : w1, kena: false, jurus };
     if (jenis === 'gergaji') b.gergajiCepat = jurus ? 2.6 : 1.3;
+    if (jenis === 'pisau') { b.putarT = jurus ? 1.1 : .55; b.putarArah = Math.random() < .5 ? 1 : -1; }
     this.dorongAcara({ t: 'serang', i: b.i, jurus, jenis });
   }
   kerusakan(A, B, dmg, tembus = false, x, z) {
@@ -211,12 +227,48 @@ export class Pertarungan {
     const v = Math.hypot(B.vx, B.vz); if (v > 10) { B.vx *= 10 / v; B.vz *= 10 / v; }
   }
   sudutKe(A, B) { return Math.abs(bungkus(Math.atan2(B.x - A.x, B.z - A.z) - A.a)); }
+  /** Apakah senjata A bisa mengenai B sekarang (tambah = kelonggaran jarak, untuk AI). */
+  dalamJangkau(A, B, jurus = false, tambah = 0) {
+    if (B.status !== 'main' || A.x === undefined) return false;
+    const jenis = A.st.senjata, jarak = Math.hypot(B.x - A.x, B.z - A.z) - A.r - B.r;
+    if (jenis === 'meriam') return jarak < 7 && this.sudutKe(A, B) < .1 + tambah * .15;
+    return jarak <= A.jangkau + (jurus ? .35 : 0) + tambah && this.sudutKe(A, B) <= (SUDUT_KENA[jenis] || .7);
+  }
+  dorongRadial(A, B, kuat) {
+    let dx = B.x - A.x, dz = B.z - A.z; const d = Math.hypot(dx, dz) || 1;
+    const k = kuat * B.st.stabil * kl(Math.sqrt(A.m / B.m), .6, 1.5);
+    B.vx += dx / d * k; B.vz += dz / d * k;
+    const v = Math.hypot(B.vx, B.vz); if (v > 10) { B.vx *= 10 / v; B.vz *= 10 / v; }
+  }
+  tembak(A, jurus) {
+    const arah = jurus ? [-.22, 0, .22] : [0];
+    const ox = A.x + A.fx * (A.r + .45), oz = A.z + A.fz * (A.r + .45);
+    for (const d of arah) {
+      const a = A.a + d;
+      this.peluru.push({ x: ox, z: oz, vx: Math.sin(a) * 10, vz: Math.cos(a) * 10, t: 0, dari: A.i, jurus });
+    }
+    A.vx -= A.fx * 1.2; A.vz -= A.fz * 1.2;
+    this.dorongAcara({ t: 'tembak', i: A.i, x: ox, z: oz });
+  }
+  gerakPeluru(dt) {
+    for (const p of this.peluru) {
+      p.x += p.vx * dt; p.z += p.vz * dt; p.t += dt;
+      const A = this.bots[p.dari], B = this.bots[1 - p.dari];
+      if (B.status === 'main' && Math.hypot(B.x - p.x, B.z - p.z) < B.r + .16) {
+        p.habis = true;
+        this.kerusakan(A, B, A.st.serangan * (p.jurus ? 1.3 : 1.1), false, p.x, p.z);
+        const v = Math.hypot(p.vx, p.vz) || 1, k = 3.6 * B.st.stabil;
+        B.vx += p.vx / v * k; B.vz += p.vz / v * k;
+        this.dorongAcara({ t: 'ledakKecil', x: p.x, z: p.z });
+      } else if (Math.hypot(p.x, p.z) > this.A.r + .6 || p.t > 1.2) { p.habis = true; this.dorongAcara({ t: 'ledakKecil', x: p.x, z: p.z, kecil: 1 }); }
+    }
+    this.peluru = this.peluru.filter((p) => !p.habis);
+  }
   terapkanAksi(A, B) {
     const ak = A.aksi; if (!ak || ak.kena) return;
     if (ak.t < ak.w0 || ak.t > ak.w1) return;
-    const jarak = Math.hypot(B.x - A.x, B.z - A.z) - A.r - B.r;
-    const jangkau = A.jangkau + (ak.jurus ? .35 : 0);
-    if (B.status !== 'main' || jarak > jangkau || this.sudutKe(A, B) > .7) return;
+    if (ak.jenis === 'meriam') { ak.kena = true; this.tembak(A, ak.jurus); return; }
+    if (!this.dalamJangkau(A, B, ak.jurus)) return;
     ak.kena = true;
     const m = ak.jurus ? 2.2 : 1, s = A.st.serangan;
     const hx = A.x + A.fx * (A.r + .3), hz = A.z + A.fz * (A.r + .3);
@@ -229,6 +281,9 @@ export class Pertarungan {
       case 'palu': this.kerusakan(A, B, s * 1.3 * m, false, hx, hz); B.stun = Math.max(B.stun, ak.jurus ? 1.0 : .6); this.dorong(A, B, 2.2);
         this.dorongAcara({ t: 'gempa', x: hx, z: hz, besar: ak.jurus }); break;
       case 'bor': this.kerusakan(A, B, s * 1.25 * m, true, hx, hz); this.dorong(A, B, 3 * (ak.jurus ? 1.6 : 1)); break;
+      case 'tombak': this.kerusakan(A, B, s * 1.2 * m, false, A.x + A.fx * (A.r + .7), A.z + A.fz * (A.r + .7)); this.dorong(A, B, 3.2 * (ak.jurus ? 1.6 : 1)); break;
+      case 'rantai': this.kerusakan(A, B, s * 1.15 * m, false, B.x, B.z); this.dorongRadial(A, B, 4.2 * (ak.jurus ? 1.6 : 1)); B.stun = Math.max(B.stun, .25); break;
+      case 'pisau': this.kerusakan(A, B, s * 1.25 * m, false, (A.x + B.x) / 2, (A.z + B.z) / 2); this.dorongRadial(A, B, 4.5 * (ak.jurus ? 1.5 : 1)); break;
     }
   }
 
@@ -257,7 +312,8 @@ export class Pertarungan {
     }
     // tabrakan robot vs robot
     this.tabrakan(b0, b1);
-    // aksi senjata & gergaji
+    this.gerakPeluru(dt);
+    // aksi senjata, gergaji, pisau samping
     for (const b of this.bots) {
       const lawan = this.bots[1 - b.i];
       if (b.aksi) { b.aksi.t += dt; this.terapkanAksi(b, lawan); if (b.aksi && b.aksi.t > Math.max(b.aksi.w1, .7)) b.aksi = null; }
@@ -267,6 +323,13 @@ export class Pertarungan {
           const cepat = b.gergajiCepat > 0 ? 2.5 : 1;
           this.kerusakan(b, lawan, b.st.serangan * .32 * cepat * dt, false);
           if (Math.random() < dt * 20) this.dorongAcara({ t: 'gesek', x: b.x + b.fx * (b.r + .2), z: b.z + b.fz * (b.r + .2) });
+        }
+      }
+      if (b.st.senjata === 'pisau' && b.status === 'main' && lawan.status === 'main') {
+        const jarak = Math.hypot(lawan.x - b.x, lawan.z - b.z) - b.r - lawan.r, sd = this.sudutKe(b, lawan);
+        if (jarak < .25 && sd > .8 && sd < 2.4) {           // bilah menggores lawan di samping
+          this.kerusakan(b, lawan, b.st.serangan * .4 * dt, false);
+          if (Math.random() < dt * 15) this.dorongAcara({ t: 'gesek', x: (b.x + lawan.x) / 2, z: (b.z + lawan.z) / 2 });
         }
       }
     }
@@ -350,6 +413,7 @@ export class Pertarungan {
     const wT = st * 3.3 * b.st.belok * (gl < 1 ? .55 : 1);
     b.w += (wT - b.w) * Math.min(1, dt * (gl < 1 ? 3 : 10));
     if (!b.bisaKendali && b.dash <= 0) b.w *= 1 - dt * 3;
+    if (b.putarT > 0) { b.putarT -= dt; b.w = 13 * b.putarArah; }
     b.a = bungkus(b.a + b.w * dt);
     b.x += b.vx * dt; b.z += b.vz * dt; b.maju = vf;
     // lantai putar
@@ -434,9 +498,11 @@ export class Pertarungan {
       case 'serang':
         if (b && b.r3d) b.r3d.serang();
         suara(SUARA_SENJATA[e.jenis] || 'piston');
-        if (e.jurus) { suara('jurus'); if (b) { b.r3d.aura(1.2); this.teks.tampil(b.r3d && ({ pendorong: 'Dorongan Badai!', baji: 'Baji Langit!', capit: 'Capit Raksasa!', gergaji: 'Badai Gergaji!', palu: 'Palu Gempa!', bor: 'Bor Kilat!' })[e.jenis], b.x, 1.2, b.z, 'jurus'); } this.sorak = 1; }
+        if (e.jurus) { suara('jurus'); if (b) { b.r3d.aura(1.2); this.teks.tampil(NAMA_JURUS[e.jenis] || 'Jurus!', b.x, 1.2, b.z, 'jurus'); } this.sorak = 1; }
         break;
       case 'terlempar': suara('terlempar'); break;
+      case 'tembak': this.efek.percik(e.x, .4, e.z, 10, .7, [1, .7, .3]); this.efek.kepul(e.x, .45, e.z, 0x777777, .5, .7, .5); this.goyang = Math.max(this.goyang, .08); break;
+      case 'ledakKecil': this.efek.percik(e.x, .3, e.z, e.kecil ? 6 : 18, e.kecil ? .5 : 1, [1, .6, .25]); if (!e.kecil) { this.efek.kepul(e.x, .4, e.z, 0x555555, .6, .8, .6); suara('ledakKecil'); } break;
       case 'gempa': this.efek.kejut(e.x, e.z, e.besar ? 3.2 : 1.8); this.goyang = Math.max(this.goyang, e.besar ? .45 : .25); break;
       case 'jatuh': suara('jatuh'); this.sorak = 1; break;
       case 'ledak': if (b) { this.efek.ledak(b.x, b.z, new THREE.Color(b.spek.cat || '#888').getHex()); } suara('ledak'); this.goyang = .5; this.sorak = 1; break;
@@ -455,13 +521,14 @@ export class Pertarungan {
       t: 'st', f: this.fase, ft: r2(this.faseT), w: r2(this.waktu), r: this.ronde, s: this.skor,
       b: this.bots.map((b) => [r2(b.x), r2(b.z), r2(b.a), r2(b.maju), r2(b.w), r2(b.hp), r2(b.turbo), Math.round(b.meter), b.status, r2(b.y), r2(b.lempar), r2(b.lemparMaks), b.turboAktif ? 1 : 0, r2(b.stun), b.gergajiCepat > 0 ? 1 : 0]),
       e: this.acara.splice(0),
+      p: this.peluru.map((q) => [r2(q.x), r2(q.z)]),
     };
     return p;
   }
   terimaState(p) {
     if (p.f === 'akhir' && this.fase !== 'akhir') this.hasilRonde = true;
     if (p.r !== this.ronde && p.f === 'hitung') { this.ronde = p.r; this.bots.forEach((x) => { x.r3d.menang(false); x.r3d.root.visible = true; }); this.hudRonde(); this.pesan('Ronde ' + p.r, ''); this.hitungTerakhir = 4; }
-    this.fase = p.f; this.faseT = p.ft; this.waktu = p.w; this.skor = p.s;
+    this.fase = p.f; this.faseT = p.ft; this.waktu = p.w; this.skor = p.s; this.peluruTampil = p.p || [];
     p.b.forEach((d, i) => {
       const b = this.bots[i];
       const [x, z, a, maju, w, hp, turbo, meter, status, y, lempar, lm, ta, stun, gc] = d;
@@ -542,7 +609,13 @@ export class Pertarungan {
       if (b.status !== 'jatuh' && b.hp / b.hpMaks < .3) { b.asapT -= dt; if (b.asapT <= 0) { b.asapT = .12; this.efek.kepul(b.x + (Math.random() - .5) * .3, .45, b.z + (Math.random() - .5) * .3, 0x333333, .5, 1, .8); } }
       if (b.turboAktif && b.status === 'main') { if (Math.random() < .6) this.efek.percik(b.x - b.fx * b.r, .15, b.z - b.fz * b.r, 1, .4, [.4, .8, 1]); }
       if (b.status === 'hancur' && Math.random() < .3) this.efek.kepul(b.x, .4, b.z, 0x222222, .8, 1.4, 1);
+      if (r.tulang.cerobong && b.status === 'main' && Math.random() < dt * (4 + Math.abs(b.maju) * 3)) {   // asap cerobong
+        r.tulang.cerobong.getWorldPosition(this._v || (this._v = new THREE.Vector3()));
+        this.efek.kepul(this._v.x, this._v.y, this._v.z, 0x8a8f99, .35, 1.3, .9);
+      }
     }
+    const daftarP = this.mode === 'klien' ? this.peluruTampil : this.peluru.map((q) => [q.x, q.z]);
+    this.mPeluru.forEach((m, i) => { const q = daftarP[i]; m.visible = !!q; if (q) m.position.set(q[0], .42, q[1]); });
     const p = this.bots[this.lokal];
     if (p.x !== undefined) { this.penanda.position.set(p.x, .02, p.z); this.penanda.scale.setScalar(p.r / .46); this.penanda.visible = p.status === 'main'; this.penanda.material.opacity = .45 + .3 * Math.sin(performance.now() * .006); }
     // kristal
