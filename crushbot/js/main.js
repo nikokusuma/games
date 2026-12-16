@@ -1,7 +1,7 @@
 // Crush Bot — game arena robot tarung mini. Alur menu, garasi, toko, turnamen, kuis pit stop, latihan, duel online.
 import * as THREE from 'three';
 import * as St from './state.js';
-import { PART, KATEGORI, WARNA, PIALA, ARENA, JUMLAH_LAGA, VERSI, hitungStat, nilaiBatang, laga, lagaAwal, levelSoal, hadiahMenang, hadiahKalah } from './data.js';
+import { PART, KATEGORI, SERI, WARNA, PIALA, ARENA, JUMLAH_LAGA, VERSI, hitungStat, nilaiBatang, laga, lagaAwal, levelSoal, hadiahMenang, hadiahKalah } from './data.js';
 import { ambilSoal, MAPEL } from './soal.js';
 import { buatRobot, siapkan } from './robot.js';
 import { Pertarungan } from './battle.js';
@@ -14,7 +14,15 @@ import { buatRuang, gabungRuang, kirim, tutupJaringan, adaPeer } from './jaringa
 const $ = (id) => document.getElementById(id);
 const koin = (n) => '🪙 ' + Math.max(0, Math.floor(n)).toLocaleString('id-ID');
 const bintangStr = (n, maks = 3) => '★'.repeat(n) + '☆'.repeat(Math.max(0, maks - n));
-const IKON_PART = { kumbang: '🐞', sriti: '🐦', petir: '⚡', banteng: '🐂', kura: '🐢', pendorong: '🧱', baji: '📐', capit: '🦀', gergaji: '🪚', palu: '🔨', bor: '🔩' };
+const IKON_PART = { kumbang: '🐞', sriti: '🐦', petir: '⚡', banteng: '🐂', kura: '🐢', pendorong: '🧱', baji: '📐', capit: '🦀', gergaji: '🪚', palu: '🔨', bor: '🔩',
+  jip: '🚙', pikap: '🛻', sedan: '🚗', formula: '🏎️', buldoser: '🚜', ekskavator: '🏗️', lokomotif: '🚂', truktambang: '🚛',
+  api: '🔥', es: '❄️', angin: '🌪️', batu: '🪨', hovercraft: '💨', kapalselam: '⚓', jet: '✈️', roket: '🚀',
+  tombak: '🔱', rantai: '⛓️', pisau: '🗡️', meriam: '💣' };
+/** Susun HTML daftar part; untuk bodi dikelompokkan per seri (Klasik, Mobil, Mesin Berat, ...). */
+function perSeri(kat, ids, fn) {
+  if (kat !== 'bodi') return ids.map(fn).join('');
+  return SERI.map((sr) => { const isi = ids.filter((id) => PART.bodi[id].seri === sr); return isi.length ? `<div class="judul-seri">${sr}</div>` + isi.map(fn).join('') : ''; }).join('');
+}
 const LAYAR = ['Judul', 'Profil', 'Garasi', 'Toko', 'Turnamen', 'PraLaga', 'Latihan', 'Duel', 'Akun', 'Atur', 'Bantuan', 'Tarung', 'Jeda', 'Hasil'];
 
 /* ---------------------------------------------------------------- etalase 3D (robot berputar di menu) */
@@ -236,10 +244,10 @@ class Game {
   }
   hGarasi() {
     const S = this.S, k = this.garasiKat, st = hitungStat(this.spekSaya());
-    const daftar = k === 'cat' ? '' : S.punya[k].map((id) => {
+    const daftar = k === 'cat' ? '' : perSeri(k, S.punya[k], (id) => {
       const p = PART[k][id];
       return `<button class="item ${S.pakai[k] === id ? 'on' : ''}" data-a="pasang" data-k="${k}" data-id="${id}"><div class="ic">${IKON_PART[id] || KATEGORI.find((x) => x.id === k).ikon}</div><div class="inf"><b>${p.nama}${S.pakai[k] === id ? ' ✓' : ''}</b><span>${p.desk}</span></div></button>`;
-    }).join('');
+    });
     const sisaToko = k === 'cat' ? 0 : Object.keys(PART[k]).length - S.punya[k].length;
     return `<div class="sisi kartu">
       <div class="kepala"><button class="tombol kecil" data-a="kembali">◀</button><h2>🔧 Garasi</h2><span class="chip koin">${koin(S.koin)}</span></div>
@@ -256,7 +264,8 @@ class Game {
   hToko() {
     const S = this.S, k = this.tokoKat;
     const st0 = hitungStat(this.spekSaya());
-    const items = Object.entries(PART[k]).map(([id, p]) => {
+    const items = perSeri(k, Object.keys(PART[k]), (id) => {
+      const p = PART[k][id];
       const punya = S.punya[k].includes(id), buka = St.terbuka(S, k, id), pilih = this.tokoPilih === id;
       const harga = punya ? (S.pakai[k] === id ? '✓ Dipakai' : '✓ Punya') : !buka ? '🔒 ' + PIALA[p.buka - 1].ikon : koin(p.harga);
       let isi = '';
@@ -268,7 +277,7 @@ class Game {
       }
       return `<div class="item ${pilih ? 'on' : ''} ${!buka && !punya ? 'kunci' : ''}" style="flex-wrap:wrap"><button class="baris" style="flex:1;background:none;text-align:left;width:100%;flex-wrap:nowrap" data-a="tokoPilih" data-id="${id}">
         <div class="ic">${IKON_PART[id] || KATEGORI.find((x) => x.id === k).ikon}</div><div class="inf"><b>${p.nama}</b><span>${p.desk}</span></div><div class="harga">${harga}</div></button><div style="width:100%">${isi}</div></div>`;
-    }).join('');
+    });
     return `<div class="sisi kartu">
       <div class="kepala"><button class="tombol kecil" data-a="kembali">◀</button><h2>🛒 Toko Part</h2><span class="chip koin">${koin(S.koin)}</span></div>
       <div class="tab">${KATEGORI.map((x) => `<button class="${x.id === k ? 'on' : ''}" data-a="tokoKat" data-k="${x.id}">${x.ikon} ${x.nama}</button>`).join('')}</div>

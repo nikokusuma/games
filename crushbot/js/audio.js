@@ -49,6 +49,11 @@ export function suara(nama, kuat = 1) {
     case 'jurus': osc('sawtooth', 200, 1200, .5, .07); osc('square', 100, 600, .5, .04); bising(.4, .08, 'bandpass', 800, 4000); break;
     case 'turbo': bising(.3, .1, 'bandpass', 600, 2400); osc('sawtooth', 160, 420, .3, .04); break;
     case 'terlempar': osc('sine', 300, 900, .35, .08); break;
+    case 'tombak': bising(.12, .12, 'bandpass', 1500, 4000); osc('triangle', 900, 1400, .1, .05); break;
+    case 'rantai': bising(.3, .1, 'bandpass', 500, 1800); [1200, 1500, 1350].forEach((f, i) => osc('square', f, f, .04, .025, .05 + i * .05)); break;
+    case 'pisau': bising(.5, .09, 'bandpass', 2500, 5000); osc('sawtooth', 700, 1100, .45, .03); break;
+    case 'meriam': osc('sine', 110, 35, .45, .4); bising(.35, .3, 'lowpass', 2500, 120); break;
+    case 'ledakKecil': bising(.3, .2, 'lowpass', 1800, 100); osc('sine', 140, 50, .25, .15); break;
     case 'paku': osc('square', 900, 300, .12, .07); bising(.1, .12, 'highpass', 3000, 6000); break;
     case 'jatuh': osc('sine', 700, 80, 1.1, .12); break;
     case 'ledak': bising(.9, .4, 'lowpass', 2200, 50); osc('sine', 80, 25, .8, .35); break;
