@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Latih Catur AI</title>
+<meta name="claude:search" content="Aplikasi latihan catur melawan mesin AI Stockfish 19 dengan tujuh tingkat kekuatan, dari Sulit sampai Mustahil. Pemain menggerakkan bidak di papan biru, lalu setiap permainan dianalisis otomatis: akurasi, kategori tiap langkah (terbaik sampai blunder), langkah terbaik, dan penjelasan. Ada pelatih AI yang memberi saran, soal latihan dari kesalahan sendiri, dan grafik perkembangan rating. Mirip papan analisis chess.com atau lichess.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/cg.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1120);--card:light-dark(#f3f5fb,#161c31);--line:light-dark(#dde2ef,#273050);--ink:light-dark(#10131c,#eef1fa);--mut:light-dark(#5a6279,#9aa4c2);--blue:light-dark(#2244cc,#5d7bff);--blue-ink:#fff;--yel:#ffc21a;--red:#e0362c;--sq-l:#e7ecf7;--sq-d:#7489c6;--c-best:#14976b;--c-good:#58a85a;--c-ok:#8d96ad;--c-inacc:#e2ad12;--c-mistake:#ee7a1d;--c-blunder:#e0362c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--blue);color:var(--blue-ink);border-color:transparent}
+.btn.ai{background:var(--yel);color:#1a1400;border-color:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.mut{color:var(--mut)}.small{font-size:13px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{width:34px;height:34px;flex:none}
+.brand h1{font-size:22px}
+.chip{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip b{color:var(--yel)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}
+.tabs button{min-height:44px;padding:8px 4px;font-size:15px;border-radius:12px;border:0;background:transparent;color:#fff;font-weight:600;opacity:.8}
+.tabs button[aria-selected=true]{background:#fff;color:var(--blue);opacity:1}
+@media(min-width:900px){.tabs{width:auto;display:flex}.tabs button{padding:8px 16px}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#ffc21a"/><path d="M14 31h12l-1.5-4h-9zM16 27l1-9h6l1 9zM15 18h10l-1-3h-8zM17 15c-1-2 0-5 3-6 3 1 4 4 3 6z" fill="#14205c"/></svg>
+      <h1>Latih Catur AI</h1>
+    </div>
+    <span class="chip">Rating kamu <b id="myRating">1200</b></span>
+    <nav class="tabs" role="tablist" aria-label="Menu">
+      <button role="tab" id="t-main" aria-selected="true" data-v="main">Main</button>
+      <button role="tab" id="t-ana" aria-selected="false" data-v="ana">Analisis</button>
+      <button role="tab" id="t-drill" aria-selected="false" data-v="drill">Latihan</button>
+      <button role="tab" id="t-prog" aria-selected="false" data-v="prog">Kemajuan</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main.wrap{padding:20px 16px 32px}
+.split{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.split{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start}}
+.bwrap{position:relative;width:100%;max-width:560px;margin-inline:auto}
+.board{width:100%;aspect-ratio:1/1;border-radius:6px;overflow:hidden;touch-action:none}
+cg-board{background-color:var(--sq-l);background-image:conic-gradient(var(--sq-d) 0 90deg,var(--sq-l) 90deg 180deg,var(--sq-d) 180deg 270deg,var(--sq-l) 270deg 360deg);background-size:25% 25%}
+cg-board square.last-move{background-color:rgba(255,194,26,.5)}
+cg-board square.selected{background-color:rgba(34,68,204,.45)}
+cg-board square.move-dest{background:radial-gradient(rgba(16,19,28,.35) 22%,transparent 23%)}
+cg-board square.oc.move-dest{background:radial-gradient(transparent 76%,rgba(16,19,28,.35) 77%)}
+cg-board square.move-dest:hover{background:rgba(34,68,204,.3)}
+cg-board square.check{background:radial-gradient(ellipse at center,#e0362c 0%,rgba(224,54,44,.75) 30%,transparent 78%)}
+.cg-wrap coords{font:600 10px Inter,sans-serif;opacity:1}
+.cg-wrap coords coord{color:#41538d}
+.orientation-white .ranks :nth-child(odd),.orientation-white .files :nth-child(even),.orientation-black .ranks :nth-child(even),.orientation-black .files :nth-child(odd){color:#e7ecf7}
+.pbar{display:flex;align-items:center;gap:10px;padding:8px 2px;max-width:560px;margin-inline:auto}
+.av{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:700 15px Sora,sans-serif;flex:none;background:var(--blue);color:#fff}
+.av.you{background:var(--yel);color:#1a1400}
+.pbar .nm{font-weight:700;line-height:1.2}.pbar .sub{font-size:13px;color:var(--mut)}
+.pbar .mat{margin-left:auto;font-weight:700;color:var(--mut);font-size:14px}
+.think{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.think i{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:bl 1s infinite}
+.think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,100%{opacity:.2}50%{opacity:1}}
+.promo{position:absolute;inset:0;background:rgba(10,14,30,.55);display:grid;place-items:center;z-index:20;border-radius:6px}
+.promo div{background:var(--bg);border-radius:16px;padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(300px,86%)}
+.promo p{grid-column:1/-1;margin:0 0 4px;font-weight:700}
+.promo button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:600}
+.promo button span{font-size:26px;margin-right:6px;vertical-align:-3px}
+</style>
+<main class="wrap">
+
+<section id="v-main" class="view">
+  <style>
+  .ctrl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:10px auto 0}
+  .ctrl .btn{flex-direction:column;gap:2px;padding:8px 4px;font-size:13px}
+  .ctrl svg{width:22px;height:22px}
+  .side h2{font-size:28px;margin-bottom:6px}
+  .lvls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+  @media(min-width:600px){.lvls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .lv{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px;min-height:44px;position:relative}
+  .lv .e{font:700 26px Sora,sans-serif;color:var(--blue);display:block;line-height:1.1}
+  .lv .n{font-weight:700;display:block}
+  .lv .d{font-size:13px;color:var(--mut);display:block;line-height:1.35;margin-top:4px}
+  .lv[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+  .lv[aria-pressed=true]::after{content:"";position:absolute;top:10px;right:10px;width:12px;height:12px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 3px var(--bg)}
+  .lv.imp{background:#14183a;border-color:#14183a;color:#fff}
+  .lv.imp .e{color:var(--yel)}.lv.imp .d{color:#b9c1e4}
+  .lv.imp[aria-pressed=true]{border-color:var(--yel);box-shadow:inset 0 0 0 1px var(--yel)}
+  .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin:8px 0 16px}
+  .seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:600}
+  .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+  .lbl{font-weight:700;margin:12px 0 0}
+  .moves{display:flex;flex-wrap:wrap;gap:4px 2px;font-size:14px;margin-top:8px;max-height:220px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:12px;min-height:46px}
+  .moves .no{color:var(--mut);margin-left:6px}
+  .moves span.m{padding:1px 5px;border-radius:6px}
+  .moves span.cur{background:var(--blue);color:#fff}
+  .status{padding:12px 14px;border-radius:12px;background:var(--card);margin-top:10px;font-size:15px}
+  .status b{color:var(--blue)}
+  .err{background:#fde8e6;color:#8a1a12}
+  </style>
+  <div class="split">
+    <div>
+      <div class="pbar" id="oppBar"><div class="av" id="oppAv">3</div><div><div class="nm" id="oppName">Ahli · 2100</div><div class="sub" id="oppSub">Stockfish 19</div></div><span class="mat" id="oppMat"></span></div>
+      <div class="bwrap"><div class="board" id="board"></div><div class="promo" id="promo" hidden><div><p>Promosi menjadi</p><button data-p="q"><span>♛</span>Menteri</button><button data-p="r"><span>♜</span>Benteng</button><button data-p="b"><span>♝</span>Gajah</button><button data-p="n"><span>♞</span>Kuda</button></div></div></div>
+      <div class="pbar"><div class="av you">K</div><div><div class="nm">Kamu</div><div class="sub" id="meSub">Rating 1200</div></div><span class="mat" id="meMat"></span></div>
+      <div class="ctrl" id="ctrl" hidden>
+        <button class="btn" id="bHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.6 1 2.5h6c0-.9.2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>Petunjuk</button>
+        <button class="btn" id="bUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Ambil lagi</button>
+        <button class="btn" id="bFlip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>Balik</button>
+        <button class="btn" id="bResign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Menyerah</button>
+      </div>
+    </div>
+    <div class="side">
+      <div id="setup">
+        <h2>Pilih lawanmu</h2>
+        <p class="mut" style="margin:0">Tujuh tingkat Stockfish 19, dari yang sulit sampai yang mustahil dikalahkan. Setiap permainan dianalisis otomatis setelah selesai.</p>
+        <div class="lvls" id="lvls"></div>
+        <p class="lbl">Kamu main sebagai</p>
+        <div class="seg" id="colorSeg"><button data-c="w" aria-pressed="true">Putih</button><button data-c="r" aria-pressed="false">Acak</button><button data-c="b" aria-pressed="false">Hitam</button></div>
+        <button class="btn pri" id="bStart" style="width:100%">Mulai main</button>
+        <p class="small mut" id="engState">Memuat mesin AI…</p>
+      </div>
+      <div id="playing" hidden>
+        <div class="status" id="status">Giliranmu.</div>
+        <p class="lbl">Langkah</p>
+        <div class="moves" id="moveList"></div>
+        <p class="small mut" id="ratedNote"></p>
+        <button class="btn" id="bNew" style="width:100%;margin-top:6px">Permainan baru</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-ana" class="view" hidden>
+  <style>
+  .ahead{display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px;margin-bottom:12px}
+  .ahead h2{font-size:28px}
+  .prog{height:10px;border-radius:99px;background:var(--card);overflow:hidden;border:1px solid var(--line)}
+  .prog i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+  .acc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+  .acc div{background:var(--card);border-radius:14px;padding:12px}
+  .acc b{display:block;font:700 34px Sora,sans-serif;line-height:1.1}
+  .acc .me b{color:var(--blue)}
+  .cnt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  .cnt span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--card);border-left:4px solid}
+  .graph{width:100%;height:120px;display:block;border-radius:10px;background:var(--card);cursor:pointer;touch-action:pan-y}
+  .rv{display:grid;grid-template-columns:14px minmax(0,1fr);gap:6px;max-width:560px;margin:12px auto 0}
+  .evb{border-radius:4px;background:#1b2140;position:relative;overflow:hidden;border:1px solid var(--line)}
+  .evb i{position:absolute;left:0;right:0;bottom:0;background:#f4f6fb;transition:height .25s}
+  .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:10px auto 0}
+  .nav .btn{font-size:18px}
+  .mcard{border-radius:16px;padding:14px 16px;background:var(--card);border-left:6px solid var(--c-ok)}
+  .mcard h3{font-size:20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .badge{font:700 12px Inter,sans-serif;color:#fff;padding:3px 9px;border-radius:99px}
+  .mcard p{margin:8px 0 0}
+  .mcard .tip{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+  .ai{margin-top:10px}
+  .ai h4{font:700 16px Sora,sans-serif;margin:12px 0 4px}
+  .ai p{margin:4px 0}.ai ul,.ai ol{margin:4px 0;padding-left:20px}
+  .ai:empty{display:none}
+  .airow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.airow a{text-decoration:none;color:inherit}
+  .mlist{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);font-size:14px;border:1px solid var(--line);border-radius:12px;max-height:300px;overflow:auto;margin-top:12px}
+  .mlist div{padding:5px 8px;border-bottom:1px solid var(--line)}
+  .mlist .n{color:var(--mut)}
+  .mlist button{border:0;background:none;padding:0 4px;border-radius:6px;text-align:left;min-height:28px;font-weight:600}
+  .mlist button.cur{background:var(--blue);color:#fff}
+  .sym{font-weight:800;margin-left:2px}
+  .coach{margin-top:18px;border-radius:16px;padding:16px;background:light-dark(#fff8df,#2a2410);border:1px solid light-dark(#f3dc8a,#4c4019)}
+  .coach h3{font-size:20px;margin-bottom:6px}
+  details.imp{margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  details.imp summary{font-weight:700;cursor:pointer;min-height:28px}
+  textarea{width:100%;min-height:120px;font:15px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;margin:8px 0}
+  select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+  </style>
+  <div id="anaEmpty">
+    <h2 style="font-size:28px">Belum ada permainan untuk dianalisis</h2>
+    <p class="mut">Selesaikan satu permainan di menu Main, atau tempel PGN permainanmu dari tempat lain di bawah ini.</p>
+  </div>
+  <div id="anaBox" hidden>
+    <div class="ahead"><h2 id="anaTitle">Analisis permainan</h2><span class="mut" id="anaMeta"></span></div>
+    <div id="anaRun"><p class="small" id="anaRunTxt" style="margin:0 0 6px">Menganalisis…</p><div class="prog"><i id="anaBar"></i></div></div>
+    <div class="split">
+      <div>
+        <div class="acc" id="accBox"><div class="me"><span class="small mut">Akurasi kamu</span><b id="accMe">–</b></div><div><span class="small mut">Akurasi lawan</span><b id="accOpp">–</b></div></div>
+        <div class="cnt" id="cntBox"></div>
+        <svg class="graph" id="graph" role="img" aria-label="Grafik evaluasi sepanjang permainan"></svg>
+        <div class="rv"><div class="evb" aria-hidden="true"><i id="evFill" style="height:50%"></i></div><div class="bwrap"><div class="board" id="rboard"></div></div></div>
+        <div class="nav"><button class="btn" id="nFirst" aria-label="Awal">⏮</button><button class="btn" id="nPrev" aria-label="Sebelumnya">◀</button><button class="btn" id="nNext" aria-label="Berikutnya">▶</button><button class="btn" id="nLast" aria-label="Akhir">⏭</button></div>
+      </div>
+      <div>
+        <div class="mcard" id="mcard"><h3 id="mHead">Posisi awal</h3><div id="mBody"><p class="mut">Tekan ▶ atau pilih langkah untuk melihat penilaiannya.</p></div><button class="btn ai" id="bExplain" style="margin-top:10px" hidden>Jelaskan lebih dalam dengan AI</button><div class="ai" id="mAi"></div></div>
+        <div class="mlist" id="mlist"></div>
+        <div class="coach">
+          <h3>Ulasan pelatih AI</h3>
+          <p class="small mut" style="margin:0 0 10px">Pelatih membaca hasil analisis mesin lalu menjelaskan momen penting, kekuatan, kelemahan, dan latihan yang perlu kamu lakukan.</p>
+          <button class="btn ai" id="bReview">Minta ulasan pelatih</button>
+          <div class="ai" id="reviewOut"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <details class="imp">
+    <summary>Analisis permainan dari tempat lain (PGN)</summary>
+    <p class="small mut">Tempel PGN dari lichess, chess.com, atau turnamen. Pilih warna yang kamu mainkan.</p>
+    <textarea id="pgnIn" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 …"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="pgnColor" aria-label="Warna kamu"><option value="w">Saya Putih</option><option value="b">Saya Hitam</option></select><button class="btn pri" id="bPgn">Analisis PGN</button><span class="small" id="pgnMsg"></span></div>
+  </details>
+  <p class="small mut" style="margin-top:14px">Kedalaman analisis <select id="depthSel" aria-label="Kedalaman analisis"><option value="12">Cepat</option><option value="14" selected>Normal</option><option value="18">Mendalam</option></select></p>
+</section>
+
+<section id="v-drill" class="view" hidden>
+  <style>
+  .dhead h2{font-size:28px}
+  .dprompt{font:700 20px Sora,sans-serif;margin:6px 0}
+  .dfb{border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--card)}
+  .dfb.ok{background:light-dark(#e3f6ee,#0f2e22);color:light-dark(#0b5e40,#7fe0b8)}
+  .dfb.no{background:light-dark(#fde8e6,#3a1512);color:light-dark(#8a1a12,#ffb3ab)}
+  .dbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+  .dstat{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 12px}
+  .dstat b{font:700 26px Sora,sans-serif;display:block;color:var(--blue)}
+  label.tg{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+  label.tg input{width:22px;height:22px}
+  </style>
+  <div id="drillEmpty">
+    <h2 style="font-size:28px">Latihan dari kesalahanmu</h2>
+    <p class="mut">Setiap kesalahan dan blunder yang kamu buat akan menjadi soal di sini. Mainkan satu permainan dulu, lalu tunggu analisisnya selesai.</p>
+  </div>
+  <div id="drillBox" hidden>
+    <div class="split">
+      <div>
+        <div class="bwrap"><div class="board" id="dboard"></div></div>
+      </div>
+      <div class="dhead">
+        <h2>Latihan dari kesalahanmu</h2>
+        <div class="dstat"><div><b id="dSolved">0</b><span class="small mut">sudah benar</span></div><div><b id="dTotal">0</b><span class="small mut">total soal</span></div><div><b id="dIdx">–</b><span class="small mut">soal ke</span></div></div>
+        <p class="dprompt" id="dPrompt">Temukan langkah terbaik.</p>
+        <p class="small mut" id="dCtx" style="margin:0"></p>
+        <div class="dfb" id="dFb" hidden></div>
+        <div class="dbtns"><button class="btn" id="dHint">Petunjuk</button><button class="btn" id="dShow">Lihat jawaban</button><button class="btn pri" id="dNext">Berikutnya</button></div>
+        <label class="tg"><input type="checkbox" id="dOnlyNew" checked>Hanya soal yang belum benar</label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-prog" class="view" hidden>
+  <style>
+  .pgrid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(min-width:800px){.pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .pgrid div{background:var(--card);border-radius:14px;padding:12px}
+  .pgrid b{display:block;font:700 30px Sora,sans-serif;line-height:1.15}
+  .rchart{width:100%;height:180px;display:block;margin:14px 0;border-radius:12px;background:var(--card)}
+  .bars{display:grid;gap:8px;margin:10px 0}
+  .bars .r{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px}
+  .bars .t{height:14px;border-radius:99px;background:var(--card);overflow:hidden}
+  .bars .t i{display:block;height:100%;background:var(--red)}
+  .glist{display:grid;gap:6px;margin-top:10px}
+  .glist button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:44px}
+  .glist .res{font-weight:700;text-align:right}
+  .glist .w{color:var(--c-best)}.glist .l{color:var(--red)}.glist .d{color:var(--mut)}
+  .glist .sm{font-size:13px;color:var(--mut)}
+  </style>
+  <h2 style="font-size:28px">Perkembanganmu</h2>
+  <p class="mut" style="margin:4px 0 14px" id="progLead">Rating latihan dihitung dari permainan tanpa petunjuk dan tanpa ambil langkah lagi, mulai dari 1200.</p>
+  <div class="pgrid">
+    <div><span class="small mut">Rating latihan</span><b id="pRating">1200</b><span class="small mut" id="pRatingCh"></span></div>
+    <div><span class="small mut">Permainan</span><b id="pGames">0</b><span class="small mut" id="pWdl"></span></div>
+    <div><span class="small mut">Akurasi rata-rata</span><b id="pAcc">–</b><span class="small mut">5 terakhir: <span id="pAcc5">–</span></span></div>
+    <div><span class="small mut">Blunder per permainan</span><b id="pBl">–</b><span class="small mut">kesalahan: <span id="pMi">–</span></span></div>
+  </div>
+  <svg class="rchart" id="rchart" role="img" aria-label="Grafik rating latihan"></svg>
+  <div class="split">
+    <div>
+      <h3 style="font-size:20px">Pola kesalahan terbanyak</h3>
+      <div class="bars" id="themeBars"><p class="mut">Belum ada data.</p></div>
+      <h3 style="font-size:20px;margin-top:16px">Fase permainan tempat kesalahan terjadi</h3>
+      <div class="bars" id="phaseBars"><p class="mut">Belum ada data.</p></div>
+    </div>
+    <div>
+      <div class="coach" style="margin-top:0">
+        <h3>Saran latihan dari pelatih AI</h3>
+        <p class="small mut" style="margin:0 0 10px">Pelatih membaca semua permainan yang sudah dianalisis lalu menyusun rencana latihan 7 hari.</p>
+        <button class="btn ai" id="bPlan">Buat rencana latihan</button>
+        <div class="ai" id="planOut"></div>
+      </div>
+      <h3 style="font-size:20px;margin-top:16px">Riwayat permainan</h3>
+      <div class="glist" id="glist"><p class="mut">Belum ada permainan.</p></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<style>
+.foot{border-top:1px solid var(--line);padding:14px 0 28px;font-size:13px;color:var(--mut)}
+.foot a{color:inherit}
+.modal{position:fixed;inset:0;background:rgba(8,11,24,.6);display:grid;place-items:center;z-index:50;padding:16px}
+.modal>div{background:var(--bg);border-radius:20px;padding:22px;width:min(420px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal h2{font-size:28px;margin-bottom:6px}
+.modal .row{display:grid;gap:8px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14183a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:92vw}
+</style>
+<footer class="foot"><div class="wrap">Latih Catur AI v<span id="ver">1.1.0</span> · Mesin: Stockfish 19 lite (GPL-3.0) melalui <a href="https://github.com/nmrugg/stockfish.js">stockfish.js</a> · Papan: chessground, bidak cburnett · <span id="syncState">Data tersimpan di perangkat ini</span></div></footer>
+<div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><p id="mText" class="mut" style="margin:0"></p><div class="row" id="mRow"></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
