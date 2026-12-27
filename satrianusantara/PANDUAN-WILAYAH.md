@@ -58,5 +58,5 @@ Lihat juga layar HP mendatar 844×390 dan tegak 390×844. Batas mutu Ringan: 150
 ## 6. Rilis
 1. Repo utama: `thbwebapp/satrianusantara` (alamat `satrianusantara.thbschool.com`, berkas `CNAME`). Selama repo itu belum ada, versi sementara tinggal di `nikokusuma/games`, folder `satrianusantara` (tanpa `CNAME`).
 2. Naikkan versi, tulis CHANGELOG, buat PR, merge.
-3. Tambahkan model baru ke Koleksi Model 3D (`thbwebapp/thb`, folder `3Dmodel`).
+3. Model game bergaya kartun ringan, jadi tetap di repo ini; Koleksi Model 3D punya gaya sendiri.
 4. Laporkan ke pemilik dalam bahasa Indonesia, paling banyak 10 baris: tautan, versi, isi wilayah, yang belum diuji.
