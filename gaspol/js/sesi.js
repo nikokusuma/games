@@ -24,7 +24,7 @@ export class Sesi {
     this.E = new Efek(this.S, this.B, LINTASAN[konfig.lintasan].malam); this.E.pasang(this.model);
     this.lokal = this.B.kart.filter((k) => k.jenis === 'lokal').sort((a, b) => (a.kursi || 0) - (b.kursi || 0)); this.banyakManusia = this.B.kart.filter((k) => k.jenis !== 'bot').length;
     this.label = this.B.kart.map((k, i) => { if (demo || (!k.rival && (k.bot || k.jenis === 'bot' || this.banyakManusia < 2))) return null; const n = this.lokal.indexOf(k), s = papanNama(k.nama, n >= 0 ? WARNA_PEMAIN[n] : k.rival ? '#ff5a4f' : '#fff1d0'); this.model[i].akar.add(s); return s; });
-    const jauh = temaWarna[LINTASAN[konfig.lintasan].id].kabut[2]; this.kam = (this.lokal.length ? this.lokal : [this.B.kart[0]]).map(() => ({ c: new THREE.PerspectiveCamera(64, 1, 0.25, jauh + 160), a: null, y: 0, fov: 64, roll: 0 }));
+    const jauh = temaWarna[LINTASAN[konfig.lintasan].id].kabut[2]; this.kam = (this.lokal.length ? this.lokal : [this.B.kart[0]]).map(() => ({ c: new THREE.PerspectiveCamera(64, 1, 0.5, jauh + 160), a: null, y: 0, fov: 64, roll: 0 }));
     this.sisa = 0; this.waktu = 0; this.jeda = false; this.detik = null; this.kamT = 0; this.sorotan = 0; this.batas = null; this.habis = false;
     if (!demo) { this.hud(); mesinMulai(this.lokal.length); }
     if (demo) this.E.hindari = this.kam[0].c.position; if (konfig.pemandangan) { this.model.forEach((m) => (m.akar.visible = false)); this.E.perangkat.forEach((q) => { this.S.remove(q.bayang); }); this.E.debu.push = () => 0; this.E.percik = () => {}; }

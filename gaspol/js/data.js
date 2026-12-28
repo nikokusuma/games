@@ -1,5 +1,5 @@
 // Pembalap, gokart, item, dan kelas kecepatan. Semua nama dan rancangan asli.
-export const VERSI = '2.0.0';
+export const VERSI = '2.0.1';
 export const PEMBALAP = [
   { id: 'rimba', nama: 'Rimba', jenis: 'Harimau Sumatra', warna: '#e8761b', aksen: '#1d2b53', ket: 'Berani dan lengkap', laju: 0, tarik: 0, belok: 0, bobot: 1.0 },
   { id: 'gading', nama: 'Gading', jenis: 'Gajah Sumatra', warna: '#7c8fa6', aksen: '#d8232a', ket: 'Berat, susah digeser', laju: 0.02, tarik: -0.08, belok: -0.04, bobot: 1.45 },
