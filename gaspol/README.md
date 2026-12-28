@@ -1,6 +1,6 @@
 # Gaspol Nusantara
 
-**Versi 2.0.0** · 29 Desember 2026
+**Versi 2.0.1** · 29 Desember 2026
 
 Game balap gokart 3D untuk 1–8 pemain. Nama, pembalap, gokart, lintasan, item, dan musiknya rancangan asli, seluruhnya dibuat dari kode.
 
