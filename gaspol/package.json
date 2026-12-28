@@ -1,0 +1,1 @@
+{ "name": "gaspol-nusantara", "version": "1.0.0", "private": true, "type": "module", "scripts": { "build": "sh bangun.sh" }, "dependencies": { "peerjs": "1.5.4", "qrcode-generator": "^1.4.4", "three": "0.187.0" }, "devDependencies": { "esbuild": "^0.25.0" } }
