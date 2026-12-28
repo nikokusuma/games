@@ -19,7 +19,7 @@ export class Balapan {
     Object.assign(this, { L: lintasan, kelas: KELAS[kelas], putaran, siar, benih });
     this.acak = pengacak(benih * 7919 + 13 + (siar ? Math.floor(Math.random() * 1e6) : 0));
     this.t = -4; this.obj = new Map(); this.noId = 0; this.kejadian = []; this.usai = false;
-    this.kotakT = this.L.kotak.map(() => 0); this.rempahT = this.L.rempah.map(() => 0);
+    this.kotakT = this.L.kotak.map(() => 0); this.rempahT = this.L.rempah.map(() => 0); this.koinT = this.L.koin.map(() => 0);
     this.kart = peserta.map((p, i) => this.buatKart(p, i));
     this.batasAkhir = null; this.urutkan();
   }
@@ -28,7 +28,7 @@ export class Balapan {
     const baris = Math.floor(i / 2), s = -7 - i * 3.4, lat = (i % 2 ? 1 : -1) * 3.2 + (baris % 2 ? 0.6 : -0.6), t = this.L.titikDi(s, lat);
     return {
       ...p, no: i, st: { laju: 1 + r.laju + g.laju, tarik: 1 + r.tarik + g.tarik, belok: 1 + r.belok + g.belok, bobot: r.bobot },
-      x: t.x, y: t.y, z: t.z, vy: 0, arah: t.a, v: 0, kx: 0, kz: 0, setir: 0, serong: 0, s: mod(s, this.L.panjang), lat, i: t.i, prog: s, darat: true, tinggi0: t.y,
+      x: t.x, y: t.y, z: t.z, vy: 0, arah: t.a, v: 0, kx: 0, kz: 0, setir: 0, serong: 0, s: mod(s, this.L.panjang), sj: mod(s, this.L.panjang), jalur: -1, w: t.w, b: 1, koin: 0, jatuh: 0, aman: mod(s, this.L.panjang), pintas: 0, licin: 0, lat, i: t.i, prog: s, darat: true, tinggi0: t.y,
       drift: 0, isi: 0, tahan: false, dorongT: 0, dorongK: 1, item: null, itemN: 0, undiT: 0, payungT: 0, layangT: 0, putarT: 0, kebalT: 0, asapT: 0, dorongAsap: 0, udara: 0, gaya: 0,
       rempah: 0, selesai: 0, pos: i + 1, gasAwal: -1, macet: 0, balik: 0, bantal: 0, putaran: 0, terbaik: 0, awalPutaran: 0, otak: { offset: (i % 3 - 1) * 2, t: 0, mutu: 0.5 }, inp: { gas: 0, rem: 0, belok: 0, drift: false, pakai: false }, sasaran: null,
     };
@@ -47,6 +47,7 @@ export class Balapan {
     if (this.t >= 0) { this.tubrukan(); this.gerakObj(dt); this.sentuh(dt); }
     for (let i = 0; i < this.kotakT.length; i++) if (this.kotakT[i] > 0) this.kotakT[i] -= dt;
     for (let i = 0; i < this.rempahT.length; i++) if (this.rempahT[i] > 0) this.rempahT[i] -= dt;
+    for (let i = 0; i < this.koinT.length; i++) if (this.koinT[i] > 0) this.koinT[i] -= dt;
     this.urutkan();
   }
 
@@ -55,6 +56,24 @@ export class Balapan {
     if (k.jenis === 'bot') { k.gasAwal = -1; return; }
     if (inp.gas > 0.3) { if (k.gasAwal < 0) k.gasAwal = -this.t; } else k.gasAwal = -1;
     k.setir = redam(k.setir, inp.belok, 9, dt);
+  }
+
+  // Jalur tempat gokart berada, dan titik di depannya mengikuti jalur itu.
+  J(k) { return this.L.jalurKe(k.jalur); }
+  depan(k, jarak, lat = 0, pilih = -1) {
+    const L = this.L; if (k.jalur >= 0) { const c = L.cabang[k.jalur], s = k.sj + jarak; return s < c.panjang ? c.titikDi(s, jepit(lat, -c.w[0] * 0.55, c.w[0] * 0.55)) : L.titikDi(c.s1 + s - c.panjang, lat); }
+    if (pilih >= 0) { const c = L.cabang[pilih], d = k.s + jarak - c.s0; if (d > 0 && d < c.panjang) return c.titikDi(d, jepit(lat, -1.5, 1.5)); }
+    return L.titikDi(k.s + jarak, lat);
+  }
+  tempatkan(k) { // mencari jalur dan posisi; berpindah jalur di persimpangan
+    const L = this.L, A = this.J(k); let p = A.proyeksi(k.x, k.z, k.i, this._p || (this._p = {})), baru = null;
+    if (L.cabang.length) {
+      const q = this._c || (this._c = {}), luar = Math.abs(p.lat) > p.w + p.b - 0.9;
+      if (k.jalur < 0) { for (const c of L.cabang) { const d = mod(p.s - c.s0 + 6, L.panjang); if (d > c.s1 - c.s0 + 12) continue; c.proyeksi(k.x, k.z, -1, q); if (q.s < 0.6 || q.s > c.panjang - 0.6 || q.jarak > q.w + q.b + 2 || Math.abs(q.y - k.y) > 5) continue; if ((Math.abs(p.lat) > p.w * 0.55 && Math.abs(q.lat) / q.w + 0.12 < Math.abs(p.lat) / p.w) || (luar && Math.abs(q.lat) < q.w + q.b - 0.9)) { baru = c.no; break; } } }
+      else { L.proyeksi(k.x, k.z, Math.floor(mod(k.s, L.panjang) / L.ds) % L.n, q); if (p.s < 0.5 || p.s > A.panjang - 0.5 || (q.jarak < q.w + q.b + 2 && Math.abs(q.y - k.y) < 5 && (Math.abs(q.lat) / q.w + 0.12 < Math.abs(p.lat) / p.w || (luar && Math.abs(q.lat) < q.w + q.b - 0.9)))) baru = -1; }
+      if (baru !== null) { k.jalur = baru; const B = this.J(k); p = B.proyeksi(k.x, k.z, baru < 0 ? Math.floor(mod(k.s, L.panjang) / L.ds) % L.n : -1, this._p); }
+    }
+    k.i = p.i; k.sj = p.s; k.w = p.w; k.b = p.b; k.lat = p.lat; const B = this.J(k); if (k.jalur >= 0 && p.s > 16 && k.umumkan !== k.putaran * 9 + k.jalur) { k.umumkan = k.putaran * 9 + k.jalur; this.catat('pintas', { k, c: k.jalur }); } return [p, B, k.jalur < 0 ? p.s : B.s0 + p.s * B.rasio];
   }
 
   gerak(k, inp, dt, otomatis) {
@@ -66,7 +85,7 @@ export class Balapan {
       else if (k.otoGas || k.bantuan) this.dorong(k, 0.5, 1.2);
       else if (g > 2.1) { k.batuk = 0.55; this.catat('batuk', { k }); }
     }
-    for (const n of ['dorongT', 'payungT', 'layangT', 'kebalT', 'asapT', 'bantal', 'batuk']) if (k[n] > 0) k[n] = Math.max(0, k[n] - dt);
+    for (const n of ['angkat', 'dorongT', 'payungT', 'layangT', 'kebalT', 'asapT', 'bantal', 'batuk']) if (k[n] > 0) k[n] = Math.max(0, k[n] - dt);
     if (k.undiT > 0) { k.undiT -= dt; if (k.undiT <= 0) { k.itemN = ITEM[k.item].isi || 1; this.catat('dapat', { k, item: k.item }); } }
 
     const jalan = Math.abs(k.lat) <= k.w || k.w === undefined, layang = k.layangT > 0;
@@ -78,6 +97,8 @@ export class Balapan {
     // kecepatan
     let maks = this.kelas.v * k.st.laju * (1 + k.rempah * 0.005) * (otomatis && k.jenis === 'bot' && !k.selesai ? k.otak.laju || 1 : 1);
     if (k.selesai) maks *= 0.8;
+    if (k.jalur >= 0 && this.J(k).def.kasar && !layang && k.dorongT <= 0) maks *= 0.84;
+    if (k.lumpur && !layang && k.dorongT <= 0) maks *= 0.5;
     if (!jalan && k.darat && k.dorongT <= 0 && !layang) maks *= 0.6;
     if (k.asapT > 0 && !layang) maks *= 0.8;
     let kuat = 11.5 * k.st.tarik;
@@ -108,6 +129,7 @@ export class Balapan {
     let laju = (2.05 - 0.55 * cepat) * k.st.belok * k.setir;
     if (k.drift) laju = k.drift * (1.12 + 0.98 * k.setir * k.drift) * k.st.belok;
     if (!k.darat) laju *= 0.45;
+    if (k.licin > 0) { k.licin -= dt; laju *= 0.5; k.kx += Math.cos(k.arah) * k.setir * 11 * dt; k.kz -= Math.sin(k.arah) * k.setir * 11 * dt; }
     k.arah -= laju * f * Math.sign(k.v || 1) * dt;
     k.serong = redam(k.serong, k.putarT > 0 ? 0 : -(k.drift * 0.48 + k.setir * 0.1 * f), 8, dt);
 
@@ -116,12 +138,12 @@ export class Balapan {
     k.x += (Math.sin(k.arah) * k.v + k.kx) * dt; k.z += (Math.cos(k.arah) * k.v + k.kz) * dt;
 
     // posisi pada lintasan
-    const p = L.proyeksi(k.x, k.z, k.i, this._p || (this._p = {}));
-    let ds = p.s - k.s; if (ds > L.panjang / 2) ds -= L.panjang; if (ds < -L.panjang / 2) ds += L.panjang;
-    k.prog += ds; k.s = p.s; k.i = p.i; k.w = p.w; k.lat = p.lat;
-    const batas = p.w + p.b - 0.9;
+    const [p, J, sUtama] = this.tempatkan(k);
+    let ds = sUtama - k.s; if (ds > L.panjang / 2) ds -= L.panjang; if (ds < -L.panjang / 2) ds += L.panjang;
+    k.prog += ds; k.s = mod(sUtama, L.panjang);
+    const jr = J.jurang[p.i], batas = (jr & (p.lat > 0 ? 1 : 2)) ? 1e9 : p.w + p.b - 0.9;
     if (Math.abs(p.lat) > batas) {
-      const ke = Math.sign(p.lat), lebih = Math.abs(p.lat) - batas, rx = L.rx[p.i], rz = L.rz[p.i];
+      const ke = Math.sign(p.lat), lebih = Math.abs(p.lat) - batas, rx = J.rx[p.i], rz = J.rz[p.i];
       k.x -= rx * ke * lebih; k.z -= rz * ke * lebih; k.lat = ke * batas;
       const selisih = beda(p.a, k.arah), keluar = Math.sin(selisih) * -ke;            // sin>0 = mengarah ke kiri jalan
       const samping = k.kx * rx + k.kz * rz; if (samping * ke > 0) { k.kx -= rx * samping * 1.4; k.kz -= rz * samping * 1.4; }
@@ -132,7 +154,7 @@ export class Balapan {
     }
 
     // tinggi
-    const dasar = L.tinggi(k.s, k.lat, p.y);
+    const dasar = J.tinggi(k.sj, k.lat, p.y); if (k.darat && dasar > -50 && Math.abs(k.lat) < k.w - 0.5) k.aman = k.sj;
     if (k.darat) {
       const naik = (dasar - k.y) / dt;
       if (dasar < k.y - 0.32 || (naik < k.vy - 7 && k.vy > 4)) { k.darat = false; k.vy = Math.min(k.vy, 11); k.udara = 0; k.lompat = false; }
@@ -143,10 +165,12 @@ export class Balapan {
       if (k.y <= dasar) {
         const lama = k.udara; k.y = dasar; k.darat = true; k.vy = 0; k.udara = 0; k.lompat = false;
         if (k.gaya) { this.dorong(k, 0.55, 1.26); k.gaya = 0; this.catat('mendarat', { k, gaya: true }); } else if (lama > 0.3) this.catat('mendarat', { k });
-      } else if (dasar < -50 && k.y < p.y - 5) this.angkut(k);
+      } else if (dasar < -50 && k.y < p.y - 6) { this.angkut(k); return; }
     }
     // papan dorong
-    for (const d of L.dorong) { const a = k.s - d.s; if (a >= 0 && a <= d.panjang && Math.abs(k.lat - d.lat) < d.lebar + 0.5 && k.y - p.y < 1.5) { if (k.dorongT < 0.7) this.catat('papan', { k }); this.dorong(k, 0.95, 1.36); } }
+    k.lumpur = false; for (const q of J.petak) if (k.sj >= q.s0 && k.sj <= q.s1 && Math.abs(k.lat - (q.lat || 0)) < q.lebar && !layang) { if (q.jenis === 'angin') { const a = Math.sin(this.t * (q.w || 0.9) + (q.f || 0)) * (q.kuat || 9); k.kx += J.rx[p.i] * a * dt * (k.darat ? 1 : 1.6); k.kz += J.rz[p.i] * a * dt * (k.darat ? 1 : 1.6); } else if (k.darat && k.dorongT <= 0) { if (q.jenis === 'lumpur') { k.lumpur = true; if (!k.petakT) this.catat('petak', { k, jenis2: 'lumpur' }); k.petakT = 0.5; } else { if (k.licin <= 0) this.catat('petak', { k, jenis2: 'licin' }); k.licin = 0.35; } } }
+    if (k.petakT > 0) k.petakT = Math.max(0, k.petakT - dt);
+    for (const d of J.dorong) { const a = k.sj - d.s; if (a >= 0 && a <= d.panjang && Math.abs(k.lat - d.lat) < d.lebar + 0.5 && k.y - p.y < 1.5) { if (k.dorongT < 0.7) this.catat('papan', { k }); this.dorong(k, 0.95, 1.36); } }
 
     // salah arah / macet
     const maju = Math.cos(beda(p.a, k.arah)); k.balik = maju < -0.35 && k.v > 3 ? k.balik + dt : 0;
@@ -170,8 +194,8 @@ export class Balapan {
 
   bantuSetir(k, belok) { // bantuan untuk pemain kecil: menahan gokart agar tetap di jalan
     if (!k.w) return belok;
-    const depan = this.L.titikDi(k.s + 5 + k.v * 0.5, 0), sudut = Math.atan2(depan.x - k.x, depan.z - k.z), koreksi = jepit(-beda(k.arah, sudut) * 2.2, -1, 1);
-    const tepi = jepit((Math.abs(k.lat) / k.w - 0.35) / 0.5, 0, 1), keluar = Math.sign(k.lat) === Math.sign(belok) || !belok ? 1 : 0.3;
+    const depan = this.depan(k, 5 + k.v * 0.5, 0), sudut = Math.atan2(depan.x - k.x, depan.z - k.z), koreksi = jepit(-beda(k.arah, sudut) * 2.2, -1, 1);
+    const jr = this.J(k).jurang[k.i] || this.J(k).jurang[this.J(k).ik(k.i + 5)], tepi = jepit((Math.abs(k.lat) / (jr ? k.w - 2.4 : k.w) - (jr ? 0.2 : 0.35)) / 0.5, 0, 1), keluar = Math.sign(k.lat) === Math.sign(belok) || !belok ? 1 : 0.3;
     return jepit(belok * (1 - 0.65 * tepi * keluar) + koreksi * (0.35 + 0.6 * tepi), -1, 1);
   }
   lepasDrift(k, batal) {
@@ -180,8 +204,8 @@ export class Balapan {
   }
   dorong(k, lama, kali) { if (k.dorongT < lama) k.dorongT = lama; k.dorongK = Math.max(kali, k.dorongT > 0 ? Math.min(k.dorongK, kali) : 1); }
   angkut(k) { // jatuh ke lava: diangkat kembali ke jalan
-    const c = this.L.celah2.find((q) => k.s >= q.s0 - 4 && k.s <= q.s1 + 4), s = (c ? c.s1 : k.s) + 7, t = this.L.titikDi(s, 0);
-    let ds = s - k.s; k.prog += ds; k.s = mod(s, this.L.panjang); Object.assign(k, { x: t.x, y: t.y + 3.5, z: t.z, i: t.i, lat: 0, arah: t.a, v: 0, vy: 0, kx: 0, kz: 0, drift: 0, isi: 0, putarT: 0, batuk: 0.9, kebalT: 2.5, gaya: 0, rempah: Math.max(0, k.rempah - 3) });
+    const J = this.J(k), c = J.celah2.find((q) => k.sj >= q.s0 - 4 && k.sj <= q.s1 + 4), s = c ? c.s1 + 7 : k.aman, t = J.titikDi(s, 0), sU = k.jalur < 0 ? s : J.s0 + s * J.rasio;
+    let ds = mod(sU, this.L.panjang) - k.s; if (ds > this.L.panjang / 2) ds -= this.L.panjang; if (ds < -this.L.panjang / 2) ds += this.L.panjang; k.prog += ds; k.s = mod(sU, this.L.panjang); k.sj = J.tutup ? mod(s, J.panjang) : s; k.jatuh++; k.angkat = 1.3; Object.assign(k, { x: t.x, y: t.y + 3.5, z: t.z, i: t.i, lat: 0, arah: t.a, v: 0, vy: 0, kx: 0, kz: 0, drift: 0, isi: 0, putarT: 0, batuk: 0.9, kebalT: 2.5, gaya: 0, rempah: Math.max(0, k.rempah - 3) });
     this.catat('angkut', { k });
   }
 
@@ -232,7 +256,14 @@ export class Balapan {
       } else if (o.umur > (o.jenis === 'asap' ? 8 : 45)) this.hapusObj(id);
     }
   }
-  posRintangan(r) { const lat = Math.sin(this.t * r.w + r.f) * r.ayun, t = this.L.titikDi(r.s, lat); return { ...t, lat, hadap: Math.cos(this.t * r.w + r.f) >= 0 ? 1 : -1, aktif: r.jenis !== 'uap' || Math.sin(this.t * 1.5 + r.f) > -0.35 }; }
+  posRintangan(r) {
+    const J = this.L.jalurKe(r.c), t0 = this.t + 60;
+    if (r.jatuh) { // jatuh berkala: tanda bayangan dulu, baru menimpa
+      const T = r.jatuh, u = mod(t0 + r.f, T), n = Math.floor((t0 + r.f) / T), a = Math.sin(n * 12.9898 + r.no * 78.233) * 43758.5453, lat = ((a - Math.floor(a)) * 2 - 1) * r.ayun, t = J.titikDi(r.s, lat), jatuh = jepit((u - 1.25) / 0.3, 0, 1);
+      return { ...t, lat, hadap: 1, tanda: jepit(u / 1.25, 0, 1) * (u < 2.5 ? 1 : 0), naik: (1 - jatuh * jatuh) * 22, tampak: u > 1.2 && u < 2.7, aktif: u > 1.47 && u < 2.6 };
+    }
+    const lat = Math.sin(t0 * r.w + r.f) * r.ayun, t = J.titikDi(r.s, lat); return { ...t, lat, hadap: Math.cos(t0 * r.w + r.f) >= 0 ? 1 : -1, aktif: !r.semprot || Math.sin(t0 * 1.5 + r.f) > -0.35, laju: Math.cos(t0 * r.w + r.f) * r.ayun * r.w, geser: lat };
+  }
 
   sentuh() {
     const L = this.L;
@@ -248,6 +279,7 @@ export class Balapan {
       if (k.selesai) continue;
       L.kotak.forEach((b, i) => { if (this.kotakT[i] <= 0) { const dx = b.x - k.x, dz = b.z - k.z; if (dx * dx + dz * dz < 3.6 && Math.abs(b.y - k.y) < 3) this.ambilKotak(k, i); } });
       L.rempah.forEach((b, i) => { if (this.rempahT[i] <= 0) { const dx = b.x - k.x, dz = b.z - k.z; if (dx * dx + dz * dz < 2.6 && Math.abs(b.y - k.y) < 2.5) { this.rempahT[i] = 9; if (k.rempah < 10) k.rempah++; this.catat('rempah', { k, i }); this.kabar({ e: 'rempah', i }); } } });
+      if (k.jenis === 'lokal') L.koin.forEach((b, i) => { if (this.koinT[i] <= 0) { const dx = b.x - k.x, dz = b.z - k.z; if (dx * dx + dz * dz < 3.2 && Math.abs(b.y - k.y) < 2.6) { this.koinT[i] = 14; k.koin++; this.catat('koin', { k, i }); } } });
       L.rintangan.forEach((r, i) => { const p = this._r[i]; if (p.aktif) { const dx = p.x - k.x, dz = p.z - k.z, rr = r.r + 0.8; if (dx * dx + dz * dz < rr * rr && k.y - p.y < 2) { if (this.kena(k, r.jenis)) { const d = Math.hypot(dx, dz) || 1; k.kx -= dx / d * 6; k.kz -= dz / d * 6; } } } });
     }
   }
@@ -278,14 +310,14 @@ export class Balapan {
 
   // ---------- jaringan ----------
   keadaan() { // ringkas, dikirim 15 kali per detik untuk gokart milik perangkat ini
-    return this.kart.filter((k) => this.milik(k)).map((k) => [k.id, +k.x.toFixed(2), +k.y.toFixed(2), +k.z.toFixed(2), +k.arah.toFixed(3), +k.serong.toFixed(2), +k.v.toFixed(1), +k.prog.toFixed(1), (k.drift + 1) | (tingkat(k.isi) << 2) | (k.dorongT > 0 ? 16 : 0) | (k.payungT > 0 ? 32 : 0) | (k.layangT > 0 ? 64 : 0) | (k.putarT > 0 ? 128 : 0) | (k.darat ? 256 : 0) | (k.kebalT > 0 ? 512 : 0) | (k.gaya ? 1024 : 0), +k.setir.toFixed(1), k.rempah]);
+    return this.kart.filter((k) => this.milik(k)).map((k) => [k.id, +k.x.toFixed(2), +k.y.toFixed(2), +k.z.toFixed(2), +k.arah.toFixed(3), +k.serong.toFixed(2), +k.v.toFixed(1), +k.prog.toFixed(1), (k.drift + 1) | (tingkat(k.isi) << 2) | (k.dorongT > 0 ? 16 : 0) | (k.payungT > 0 ? 32 : 0) | (k.layangT > 0 ? 64 : 0) | (k.putarT > 0 ? 128 : 0) | (k.darat ? 256 : 0) | (k.kebalT > 0 ? 512 : 0) | (k.gaya ? 1024 : 0), +k.setir.toFixed(1), k.rempah, k.jalur]);
   }
   terimaKeadaan(arr) {
     for (const a of arr) {
       const k = this.kart.find((q) => q.id === a[0]); if (!k || this.milik(k)) continue; const f = a[8];
       k.sasaran = { x: a[1], y: a[2], z: a[3], arah: a[4], v: a[6], prog: a[7], umur: 0 };
       if (!k.pernah) { k.pernah = true; k.x = a[1]; k.y = a[2]; k.z = a[3]; k.arah = a[4]; }
-      Object.assign(k, { serong: a[5], drift: (f & 3) - 1, isi: [0, 0.8, 1.8, 3][(f >> 2) & 3], dorongT: f & 16 ? 0.3 : 0, payungT: f & 32 ? 1 : 0, layangT: f & 64 ? 1 : 0, darat: !!(f & 256), kebalT: f & 512 ? 0.3 : 0, gaya: f & 1024 ? 2 : 0, setir: a[9], rempah: a[10] });
+      Object.assign(k, { serong: a[5], drift: (f & 3) - 1, isi: [0, 0.8, 1.8, 3][(f >> 2) & 3], dorongT: f & 16 ? 0.3 : 0, payungT: f & 32 ? 1 : 0, layangT: f & 64 ? 1 : 0, darat: !!(f & 256), kebalT: f & 512 ? 0.3 : 0, gaya: f & 1024 ? 2 : 0, setir: a[9], rempah: a[10] }); const jl = Number.isInteger(a[11]) && a[11] < this.L.cabang.length ? a[11] : -1; if (jl !== k.jalur) { k.jalur = jl; k.pernah2 = false; }
       k.putarT = f & 128 ? k.putarT || 1.1 : 0;
     }
   }
@@ -294,7 +326,7 @@ export class Balapan {
     const maju = Math.min(s.umur + 0.05, 0.35), tx = s.x + Math.sin(s.arah) * s.v * maju, tz = s.z + Math.cos(s.arah) * s.v * maju, jauh = Math.hypot(tx - k.x, tz - k.z);
     k.v = s.v; if (jauh > 14) { k.x = tx; k.z = tz; k.y = s.y; } else { k.x += Math.sin(k.arah) * k.v * dt; k.z += Math.cos(k.arah) * k.v * dt; k.x = redam(k.x, tx, 9, dt); k.z = redam(k.z, tz, 9, dt); k.y = redam(k.y, s.y, 14, dt); }
     k.arah += beda(k.arah, s.arah) * (1 - Math.exp(-12 * dt)); k.prog = s.prog + s.v * Math.min(s.umur, 0.5);
-    const p = this.L.proyeksi(k.x, k.z, k.pernah2 ? k.i : -1, this._q || (this._q = {})); if (p.jarak > 25) k.pernah2 = false; else { k.pernah2 = true; k.i = p.i; k.s = p.s; k.lat = p.lat; k.w = p.w; }
+    const J = this.J(k), p = J.proyeksi(k.x, k.z, k.pernah2 ? k.i : -1, this._q || (this._q = {})); if (p.jarak > 25) k.pernah2 = false; else { k.pernah2 = true; k.i = p.i; k.sj = p.s; k.s = k.jalur < 0 ? p.s : J.s0 + p.s * J.rasio; k.lat = p.lat; k.w = p.w; }
     k.putaran = Math.max(0, Math.floor(k.prog / this.L.panjang));
   }
   terima(ev) {
@@ -311,7 +343,7 @@ export class Balapan {
   tutup() {
     for (const k of this.urut.slice()) if (!k.selesai) { const sisa = this.putaran * this.L.panjang - k.prog; k.perkiraan = true; k.selesaiKira = this.t + sisa / (this.kelas.v * 0.92); }
     this.usai = true;
-    return this.kart.slice().sort((a, b) => (a.selesai || a.selesaiKira + 1e4) - (b.selesai || b.selesaiKira + 1e4)).map((k, i) => ({ id: k.id, pos: i + 1, t: k.selesai || k.selesaiKira, kira: !k.selesai, terbaik: k.terbaik }));
+    return this.kart.slice().sort((a, b) => (a.selesai || a.selesaiKira + 1e4) - (b.selesai || b.selesaiKira + 1e4)).map((k, i) => ({ id: k.id, pos: i + 1, t: k.selesai || k.selesaiKira, kira: !k.selesai, terbaik: k.terbaik, koin: k.koin, jatuh: k.jatuh }));
   }
 }
 export const tingkat = (isi) => (isi >= 2.5 ? 3 : isi >= 1.5 ? 2 : isi >= 0.7 ? 1 : 0);
