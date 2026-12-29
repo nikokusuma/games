@@ -1,7 +1,7 @@
 // Data Crush Bot: part robot, lawan turnamen, arena, warna.
 // "buka" = jumlah piala yang harus dimenangkan dulu supaya part bisa dibeli di toko.
 
-export const VERSI = '1.1.0';
+export const VERSI = '1.2.0';
 
 export const SERI = ['Klasik', 'Mobil', 'Mesin Berat', 'Elemen Alam', 'Pesawat & Kapal'];
 

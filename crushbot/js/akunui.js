@@ -1,6 +1,6 @@
 // Layar "Akun": masuk, daftar, peringkat, panel guru, dan pilihan saat data berbeda antar perangkat.
 import * as St from './state.js';
-import { AKUN_AKTIF, USER_RE, PIN_RE, normUser } from './akun.js';
+import { AKUN_AKTIF, USER_RE, PIN_RE, PIN4_RE, normUser } from './akun.js';
 import { JUMLAH_LAGA } from './data.js';
 
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +34,7 @@ export function htmlAkun(g, ui) {
   let h = `<div class="tab" style="margin-bottom:10px">${tabs.map((t, i) => `<button class="${i === ui.tab ? 'on' : ''}" data-a="a_tab" data-i="${i}">${t}</button>`).join('')}</div><div class="form">`;
   if (v === 'Masuk') {
     h += `<div class="redup kecil" style="margin-bottom:10px;line-height:1.5">Masuk agar robot dan progresmu tersimpan di akun dan bisa dilanjutkan di HP, tablet, atau komputer lain.</div>
-      ${inp('u', F, 'Username', { max: 20 })}${inp('p', F, 'PIN (4 angka)', { type: 'password', max: 4, pin: 1 })}
+      ${inp('u', F, 'Username', { max: 20 })}${inp('p', F, 'PIN', { type: 'password', max: 6, pin: 1 })}
       ${cek('ingat', F, 'Ingat saya di perangkat ini <small class="redup">(jangan dicentang di komputer bersama)</small>')}
       <button class="tombol hijau${off}" data-a="a_masuk">Masuk</button>${pesan}`;
   } else if (v === 'Daftar') {
@@ -83,7 +83,7 @@ export async function aksiAkun(g, ui, a, d) {
     case 'a_masuk': {
       const u = normUser(F.u);
       if (!USER_RE.test(u)) return gagal('Username 3–20 karakter: huruf kecil, angka, titik, atau garis bawah.');
-      if (!PIN_RE.test(F.p)) return gagal('PIN harus 4 angka.');
+      if (!PIN_RE.test(F.p)) return gagal('PIN harus 4 sampai 6 angka.');
       mulai(); g.simpan();
       const r = await A.login(u, F.p, F.ingat);
       if (!r || !r.ok) return gagal((r && r.pesan) || 'Gagal masuk.');
@@ -95,7 +95,7 @@ export async function aksiAkun(g, ui, a, d) {
       const u = normUser(F.u), n = String(F.n || '').trim();
       if (!USER_RE.test(u)) return gagal('Username 3–20 karakter: huruf kecil, angka, titik, atau garis bawah.');
       if (n.length < 1 || n.length > 30) return gagal('Nama panggilan 1–30 karakter.');
-      if (!PIN_RE.test(F.p)) return gagal('PIN harus 4 angka.');
+      if (!PIN4_RE.test(F.p)) return gagal('PIN harus 4 angka.');
       mulai(); g.simpan();
       const unggah = hasProgress(g.S) && F.unggah;
       const r = await A.register(u, F.p, n, F.ingat, unggah ? g.S : null);
@@ -117,7 +117,7 @@ export async function aksiAkun(g, ui, a, d) {
       return selesai(r.terkirim ? 'Kamu keluar dari akun.' : 'Kamu keluar. Perubahan terakhir belum terkirim; masuk lagi untuk mengirimnya.', r.terkirim ? 'baik' : 'buruk');
     }
     case 'a_pin': {
-      if (!PIN_RE.test(F.pinb)) return gagal('PIN baru harus 4 angka.');
+      if (!PIN4_RE.test(F.pinb)) return gagal('PIN baru harus 4 angka.');
       mulai(); const r = await A.changePin(F.pinb);
       if (r && r.ok) { F.pinb = ''; return selesai('PIN diganti.', 'baik'); }
       return gagal((r && r.pesan) || 'Gagal mengganti PIN.');
@@ -133,7 +133,7 @@ export async function aksiAkun(g, ui, a, d) {
     case 'a_resetpin': {
       const u = normUser(F.ru);
       if (!USER_RE.test(u)) return gagal('Isi username pemain.');
-      if (!PIN_RE.test(F.rp)) return gagal('PIN baru harus 4 angka.');
+      if (!PIN4_RE.test(F.rp)) return gagal('PIN baru harus 4 angka.');
       mulai(); const r = await A.resetPinSiswa(F.kode, u, F.rp);
       if (r && r.ok) { F.rp = ''; A.rekap = null; return selesai('PIN @' + u + ' direset. Muat rekap lagi untuk melihat daftar.', 'baik'); }
       return gagal((r && r.pesan) || 'Gagal mereset PIN.');
