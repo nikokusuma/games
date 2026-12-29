@@ -26,7 +26,7 @@ Main: https://nikokusuma.github.io/games/palagan/ atau klik dua kali `index.html
 | `js/layar.js`, `js/lukisan.js`, `js/kitab.js` | Layar, peta, dan Kitab Dunia |
 | `js/potret.js`, `js/satwa.js` | Potret tokoh dan gambar monster (SVG) |
 | `js/suara.js` | Musik gamelan dan efek suara (disintesis) |
-| `model/` | 43 model 3D, dimuat hanya saat dipakai |
+| `model/` | 44 model 3D, dimuat hanya saat dipakai |
 | `kode-model/` | Pembuat model: `bangun_model.py` lalu `kecilkan.mjs` |
 | `uji/kampanye.js` | Simulasi keseimbangan: `node uji/kampanye.js normal 10` |
 
