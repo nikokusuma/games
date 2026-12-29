@@ -1,6 +1,6 @@
 # ⛏️ Tambang Gua — Kolektor Bawah Tanah
 
-**Versi 1.1.0** · 13 Desember 2026
+**Versi 1.3.0** · 29 Desember 2026
 
 Game bergaya Minecraft (dunia blok 3D, orang pertama) dengan tema penambang: turun ke gua tanpa dasar, tambang bijih, lawan tengkorak dan bos, lalu jual hasilnya di desa untuk menjadi **Kolektor Agung**.
 
@@ -72,6 +72,7 @@ tambanggua/
 - **1.0.2** (13 Des 2026) — layar sentuh: tombol aksi (⛏) kini kebal terhadap tekan-lama/gestur browser (mis. Vivaldi) yang bisa membatalkan tahanan, dan ada opsi baru di Menu → Pengaturan: *ketuk = mulai/berhenti* sehingga menambang tidak harus ditahan.
 - **1.1.0** (13 Des 2026) — dukungan keyboard penuh (semua tombol HUD, toko, menu, layar judul dan pingsan; panah untuk melihat; F/J untuk menambang), deteksi otomatis sentuh/keyboard/mouse, tata letak HP tegak dan tablet, tombol layar penuh.
 - **1.2.0** (13 Des 2026) — **akun pemain**: daftar/masuk dengan username + PIN 4 angka, simpan otomatis ke cloud (tiap ±30 detik, saat kembali ke desa, saat pingsan, dan saat tab ditutup), lanjut bermain di perangkat lain, peringkat, ganti PIN, panel guru (rekap + reset PIN). Jika data akun dan perangkat berbeda, pemain memilih mana yang dipakai (salinan perangkat dicadangkan). Bermain tanpa akun tetap bisa. Perbaikan: tombol Prestise, Hapus semua kemajuan, dan Impor kode simpan di Menu sebelumnya tidak berfungsi; layar judul kini bisa digulir dari atas pada layar pendek.
+- **1.3.0** (29 Des 2026) — akun siswa bisa berasal dari Data Sekolah, dengan username dan PIN 6 angka yang sama seperti di Ujian THB dan Kelas Juara. Akun buatan sendiri tetap memakai PIN 4 angka. PIN lama yang sudah diganti ditolak dengan pesan yang jelas; pada akun sekolah, salah PIN berulang mengunci makin lama (5, 15, 60 menit).
 
 ## Mengaktifkan akun
 

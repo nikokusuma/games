@@ -17,7 +17,8 @@ const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
 const ssDel = (k) => { try { sessionStorage.removeItem(k); } catch (e) {} };
 
 export const USER_RE = /^[a-z0-9_.]{3,20}$/;
-export const PIN_RE = /^[0-9]{4}$/;
+export const PIN_RE = /^[0-9]{4,6}$/;          // masuk: PIN kartu akun sekolah 6 angka, akun buatan sendiri 4 angka
+export const PIN4_RE = /^[0-9]{4}$/;           // daftar dan ganti PIN di game
 export const normUser = (s) => String(s || '').trim().toLowerCase();
 
 const NET_ERR = 'Tidak bisa terhubung ke internet. Progres tetap tersimpan di perangkat ini.';
@@ -35,7 +36,7 @@ export async function rpc(fn, args, opt = {}) {
       keepalive: !!opt.keepalive, signal: ctl ? ctl.signal : undefined,
     });
     if (r.status === 404) return { ok: false, net: true, pesan: 'Fitur akun belum disiapkan di database (jalankan akun-setup.sql di Supabase).' };
-    if (!r.ok) return { ok: false, net: true, pesan: 'Server menolak permintaan (' + r.status + ').' };
+    if (!r.ok) { const g = /^DATA_SEKOLAH: (.+)/.exec(((await r.json().catch(() => null)) || {}).message || ''); return g ? { ok: false, pesan: g[1] } : { ok: false, net: true, pesan: 'Server menolak permintaan (' + r.status + ').' }; }
     return await r.json();
   } catch (e) { return { ok: false, net: true, pesan: NET_ERR }; } finally { if (to) clearTimeout(to); }
 }

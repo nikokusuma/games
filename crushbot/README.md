@@ -1,6 +1,6 @@
 # 🤖 Crush Bot — Arena Robot Tarung
 
-**Versi 1.1.0** · 16 Desember 2026
+**Versi 1.2.0** · 29 Desember 2026
 
 Game 3D adu robot mini untuk siswa SD. Rakit robot sendiri dari part (bodi, senjata, motor, ban, baterai), lalu adu di arena kubah. Di arena, tabrak, dorong, dan serang lawan sampai ketahanannya habis (**CRUSH!**) atau sampai lawan terdorong keluar lewat celah dinding (**RING OUT!**). Sebelum setiap laga ada **Pit Stop**: 3 soal sesuai kelas (1–6) yang memberi bonus.
 
@@ -99,5 +99,6 @@ Semua model dibuat dengan kode (`kode-model/crushbot_model.py`, toolkit `halus.p
 
 ## Catatan versi
 
+- **1.2.0** (29 Des 2026): akun siswa bisa berasal dari Data Sekolah, dengan username dan PIN 6 angka yang sama seperti di Ujian THB dan Kelas Juara. Akun buatan sendiri tetap memakai PIN 4 angka. PIN lama yang sudah diganti ditolak dengan pesan yang jelas; pada akun sekolah, salah PIN berulang mengunci makin lama (5, 15, 60 menit).
 - **1.1.0** (16 Des 2026): 16 bodi baru dalam 4 seri baru (Mobil, Mesin Berat, Elemen Alam, Pesawat & Kapal) dan 4 senjata baru (Tombak, Gada Rantai, Pisau Samping, Meriam dengan peluru). Garasi dan toko kini dikelompokkan per seri. Lawan turnamen memakai part baru. Semua desain asli.
 - **1.0.0** (16 Des 2026): rilis pertama. Ada turnamen 24 laga, 6 arena, 26 part, Pit Stop dan Kristal Kuis, latihan, duel online, akun cloud, kontrol keyboard dan sentuh, serta tampilan HP tegak dan mendatar.
